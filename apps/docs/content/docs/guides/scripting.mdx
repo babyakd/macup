@@ -39,6 +39,7 @@ leaks onto stdout before the payload.
 {
   "totalOutdated": 3,
   "totalUncheckable": 0,
+  "totalHeldBack": 0,
   "plugins": [
     {
       "pluginId": "brew",
@@ -46,6 +47,7 @@ leaks onto stdout before the payload.
       "available": true,
       "checkFailed": false,
       "outdated": [],
+      "heldBack": [],
       "uncheckable": []
     }
   ]
@@ -57,7 +59,13 @@ per-plugin failures. A plugin whose binary is missing is left out of the
 report. One that fails while being queried yields `available: false` with a
 `reason`, and `checkFailed: true` when the failure was unexpected.
 `uncheckable` lists installed packages whose currency the plugin could not
-determine. See [Checking what is outdated](/docs/guides/checking-outdated)
+determine.
+
+`heldBack` lists the outdated packages that `update` holds back. They are not
+in `outdated`, and `totalOutdated` does not count them. Each entry has a
+`reason` of `skipped` or `pinned`, and a pinned entry has its ceiling as
+`pinnedAt`. A plugin that `skip.all` names has `excluded: true` and
+`available: false`, and macup does not query it. See [Checking what is outdated](/docs/guides/checking-outdated)
 for the rendered, human-readable view.
 
 `<plugin> list --json` emits a `PackageStatus[]` array. By default it lists
@@ -85,6 +93,9 @@ macup outdated --json | jq '.totalOutdated'
 
 # Plugin ids that have outdated packages
 macup outdated --json | jq -r '.plugins[] | select(.outdated | length > 0) | .pluginId'
+
+# Held-back packages and why
+macup outdated --json | jq -r '.plugins[].heldBack[] | "\(.ref.name) \(.reason)"'
 
 # Names of outdated tracked brew packages
 macup brew list --json --only-outdated | jq -r '.[].ref.name'
@@ -212,6 +223,9 @@ canonical list.
 `macup outdated` exits `0` whether or not anything is outdated. To gate a job,
 use `macup check`, which exits `1` when anything is outdated, uncheckable, or
 could not be checked, and prints one line such as `3 brew, 1 npm outdated`.
+A package that `update` holds back, skipped or pinned under its newest
+version, never makes `check` exit `1`, and neither does a plugin that
+`skip.all` names.
 `--quiet` prints nothing and leaves only the exit code:
 
 ```bash

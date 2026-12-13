@@ -53,6 +53,7 @@ export function stubCliDeps(overrides: StubOverrides = {}): CliDeps {
     resolvePaths: absentConfigPaths(join(tmpdir(), `macup-stub-${randomUUID()}`, 'no-config')),
     getStore: async () => ({
       list: () => [],
+      selectionFor: () => ({ pinned: new Map(), skipped: new Set() }),
       add: () => ({ added: [], skipped: [] }),
       save: async () => ({ changed: false }),
     }),

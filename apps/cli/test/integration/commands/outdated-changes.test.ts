@@ -13,6 +13,7 @@ import type { CliDeps } from '../../../src/cli/types';
 import { type OutdatedReport, buildOutdatedCommand } from '../../../src/commands/outdated';
 import { type FixtureEntry, FixtureExecRunner, loadFixtures } from '../../../src/exec/fixtures';
 import type { ExecResult, ExecRunner, Plugin } from '../../../src/plugins/types';
+import { tempApplist } from '../../fixtures/applist';
 import { underJson } from '../../fixtures/json-output';
 import { RecordingRunner } from '../../fixtures/recording-runner';
 
@@ -88,6 +89,9 @@ async function runner(lookups: readonly FixtureEntry[] = LOOKUPS): Promise<Recor
   );
 }
 
+// An empty applist: no pin or skip holds anything back.
+const applist = tempApplist();
+
 function mkDeps(
   exec: ExecRunner,
   registry: readonly Plugin[] = [brewPlugin, npmPlugin, appstorePlugin],
@@ -105,6 +109,7 @@ function mkDeps(
     platform: 'darwin',
     // No applist, so it names no backend the PATH filter dropped.
     resolvePaths: () => ({ applistPath: '/nonexistent/applist.yaml', explicit: false }),
+    getStore: applist.open(''),
   } as unknown as CliDeps;
 }
 

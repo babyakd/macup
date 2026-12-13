@@ -99,7 +99,12 @@ describe('buildOutdatedReport', () => {
 
   it('returns an empty report when no plugins are registered', async () => {
     const report = await buildOutdatedReport({ plugins: [], makeCtx });
-    expect(report).toEqual<OutdatedReport>({ plugins: [], totalOutdated: 0, totalUncheckable: 0 });
+    expect(report).toEqual<OutdatedReport>({
+      plugins: [],
+      totalOutdated: 0,
+      totalUncheckable: 0,
+      totalHeldBack: 0,
+    });
   });
 
   it('splits list() into outdated and uncheckable (unknown) buckets', async () => {
@@ -132,12 +137,14 @@ describe('formatOutdatedReport', () => {
         latestVersion: '2',
         updateStatus: 'outdated' as const,
       })),
+      heldBack: [],
       uncheckable: [],
     }));
     return {
       plugins,
       totalOutdated: plugins.reduce((s, p) => s + p.outdated.length, 0),
       totalUncheckable: 0,
+      totalHeldBack: 0,
     };
   }
 
@@ -183,6 +190,7 @@ describe('formatOutdatedReport', () => {
     const report: OutdatedReport = {
       totalOutdated: 0,
       totalUncheckable: 0,
+      totalHeldBack: 0,
       plugins: [
         {
           pluginId: 'mas',
@@ -191,6 +199,7 @@ describe('formatOutdatedReport', () => {
           reason: '`mas` was not found on PATH',
           checkFailed: false,
           outdated: [],
+          heldBack: [],
           uncheckable: [],
         },
       ],
@@ -205,6 +214,7 @@ describe('formatOutdatedReport', () => {
     const report: OutdatedReport = {
       totalOutdated: 0,
       totalUncheckable: 2,
+      totalHeldBack: 0,
       plugins: [
         {
           pluginId: 'appstore',
@@ -212,6 +222,7 @@ describe('formatOutdatedReport', () => {
           available: true,
           checkFailed: false,
           outdated: [],
+          heldBack: [],
           uncheckable: ['Boop', 'Things'].map((name) => ({
             ref: { kind: 'appstore', name },
             installed: true,

@@ -5,6 +5,11 @@
  * empty section and a broken probe never look the same (ADR 0036). That holds
  * for one the applist names and the PATH filter dropped (#401), too.
  *
+ * A package `update` would hold back, skipped or pinned below its newest
+ * version, does not count as outdated. The report lists it apart with its
+ * reason, by the one rule `update` uses (`selectionOf`), and a backend
+ * `skip.all` names is left out unprobed (#731, ADR 0030, ADR 0037).
+ *
  * @module
  */
 
@@ -12,6 +17,7 @@ import { defineCommand } from 'citty';
 import { nounCommandDef } from '../cli/surface';
 import type { CliDeps } from '../cli/types';
 import { ConfigStore } from '../config/store';
+import { type PolicyLookup, selectionOf, skippedFromAll } from '../plugins/operations';
 import { probe } from '../plugins/probe';
 import { type DroppedBackend, droppedByPath } from '../plugins/registry';
 import type { PackageChanges, PackageStatus, Plugin, PluginContext } from '../plugins/types';
@@ -19,6 +25,7 @@ import * as log from '../ui/log';
 import { printDisabledNotice } from './disabled-notice';
 import { notifyIfAsked, outdatedNotificationText } from './notify';
 import { withSpinner } from './spinner';
+import { openTracked } from './tracked';
 
 /**
  * One outdated package in the report. Under `--changes` it also carries where
@@ -32,12 +39,22 @@ export interface OutdatedEntry extends PackageStatus {
   changesTitle?: string;
 }
 
+/** Why `update` holds an outdated package back: a skip, or a pin under its newest version. */
+export type HeldBackReason = 'skipped' | 'pinned';
+
+/** One outdated package that `update` holds back. A pinned one carries its ceiling as `pinnedAt`. */
+export interface HeldBackEntry extends PackageStatus {
+  reason: HeldBackReason;
+}
+
 /** One backend's contribution to the cross-plugin report, including why it could not answer. */
 export interface OutdatedPluginSummary {
   pluginId: string;
   displayName: string;
-  /** False when the plugin's `check()` threw — we couldn't even ask. */
+  /** False when the plugin's `check()` threw — we couldn't even ask — or `skip.all` names it. */
   available: boolean;
+  /** True when `skip.all` leaves the backend out, so it was never asked (ADR 0037). */
+  excluded?: boolean;
   /** Short reason string when `available` is false. */
   reason?: string;
   /**
@@ -48,8 +65,10 @@ export interface OutdatedPluginSummary {
    * refuse to report a clean bill of health they couldn't actually verify.
    */
   checkFailed: boolean;
-  /** Outdated packages reported by the plugin (empty when up-to-date). */
+  /** Outdated packages `update` would upgrade (empty when up-to-date). */
   outdated: readonly OutdatedEntry[];
+  /** Outdated packages `update` holds back, skips first, then pins. Never counted as outdated. */
+  heldBack: readonly HeldBackEntry[];
   /**
    * Packages whose currency the backend couldn't determine (updateStatus
    * 'unknown', e.g. App Store apps mas can't see). Surfaced so `check` won't
@@ -64,6 +83,8 @@ export interface OutdatedReport {
   totalOutdated: number;
   /** Sum of `uncheckable.length` across all available plugins. */
   totalUncheckable: number;
+  /** Sum of `heldBack.length` across all available plugins. */
+  totalHeldBack: number;
   /** One row per plugin in registry order. */
   plugins: readonly OutdatedPluginSummary[];
 }
@@ -103,6 +124,43 @@ export interface OutdatedReportDeps {
    * stays false.
    */
   readonly dropped?: readonly DroppedBackend[];
+  /**
+   * The applist's pins and skips, `skip.all` included. Absent, nothing is
+   * held back, as with no applist.
+   */
+  readonly policy?: PolicyLookup;
+}
+
+const NO_POLICY: PolicyLookup = {
+  selectionFor: () => ({ pinned: new Map(), skipped: new Set() }),
+};
+
+// The probed listing split as `update` splits it: what it would upgrade, what
+// it holds back and why, and what it cannot check. A skipped package is never
+// uncheckable, since skip wins over everything (`CONTEXT.md`).
+function splitListing(
+  plugin: Plugin,
+  statuses: readonly PackageStatus[],
+  policy: PolicyLookup,
+): Pick<OutdatedPluginSummary, 'heldBack' | 'uncheckable'> & { outdated: PackageStatus[] } {
+  const { upgradable, pinUnenforceable, pinnedBlocked, skipped, uncheckable } = selectionOf(
+    plugin,
+    statuses,
+    policy,
+  );
+  return {
+    // Every row the backend reports outdated, installed or not: a pending
+    // system update is listed `installed: false` (#401). An unenforceable pin
+    // still upgrades, so it still counts (ADR 0034).
+    outdated: [...upgradable, ...pinUnenforceable],
+    heldBack: [
+      ...skipped
+        .filter((s) => s.updateStatus === 'outdated')
+        .map((s): HeldBackEntry => ({ ...s, reason: 'skipped' })),
+      ...pinnedBlocked.map((s): HeldBackEntry => ({ ...s, reason: 'pinned' })),
+    ],
+    uncheckable: uncheckable.filter((s) => s.installed),
+  };
 }
 
 // Attach each plugin's answer to its rows. A lookup that throws leaves every
@@ -143,26 +201,40 @@ async function withChanges(
  * that list and this no longer needs to filter it out itself.
  */
 export async function buildOutdatedReport(deps: OutdatedReportDeps): Promise<OutdatedReport> {
-  const total = deps.plugins.length;
+  const policy = deps.policy ?? NO_POLICY;
+  const excluded = skippedFromAll(policy);
+  const total = deps.plugins.filter((p) => !excluded.has(p.manifest.id)).length;
   let completed = 0;
+  const excludedSummary = (b: Pick<OutdatedPluginSummary, 'pluginId' | 'displayName'>) => ({
+    pluginId: b.pluginId,
+    displayName: b.displayName,
+    available: false,
+    excluded: true,
+    reason: 'excluded (skip.all)',
+    checkFailed: false,
+    outdated: [],
+    heldBack: [],
+    uncheckable: [],
+  });
 
   const summaries = await Promise.all(
     deps.plugins.map(async (plugin): Promise<OutdatedPluginSummary> => {
+      const { id, displayName } = plugin.manifest;
+      if (excluded.has(id)) return excludedSummary({ pluginId: id, displayName });
       const ctx = deps.makeCtx();
       try {
         const outcome = await probe(plugin, ctx, {});
         if (outcome.kind === 'ok') {
-          const statuses = outcome.statuses;
-          // Every row the backend reports outdated, installed or not: a
-          // pending system update is listed `installed: false` (#401).
-          const outdated = statuses.filter((s) => s.updateStatus === 'outdated');
+          const split = splitListing(plugin, outcome.statuses, policy);
           return {
-            pluginId: plugin.manifest.id,
-            displayName: plugin.manifest.displayName,
+            pluginId: id,
+            displayName,
             available: true,
             checkFailed: false,
-            outdated: deps.changes ? await withChanges(plugin, ctx, outdated) : outdated,
-            uncheckable: statuses.filter((s) => s.installed && s.updateStatus === 'unknown'),
+            ...split,
+            outdated: deps.changes
+              ? await withChanges(plugin, ctx, split.outdated)
+              : split.outdated,
           };
         }
         // 'unavailable' mirrors a benign ErrPluginUnavailable from check() or
@@ -170,12 +242,13 @@ export async function buildOutdatedReport(deps: OutdatedReportDeps): Promise<Out
         // to determine state. checkFailed distinguishes the two so `check`
         // never reports a clean bill of health it couldn't actually verify.
         return {
-          pluginId: plugin.manifest.id,
-          displayName: plugin.manifest.displayName,
+          pluginId: id,
+          displayName,
           available: false,
           reason: outcome.kind === 'timeout' ? 'probe timed out' : outcome.message,
           checkFailed: outcome.kind !== 'unavailable',
           outdated: [],
+          heldBack: [],
           uncheckable: [],
         };
       } finally {
@@ -191,12 +264,28 @@ export async function buildOutdatedReport(deps: OutdatedReportDeps): Promise<Out
   );
 
   for (const d of deps.dropped ?? []) {
-    summaries.push({ ...d, available: false, checkFailed: false, outdated: [], uncheckable: [] });
+    summaries.push(
+      excluded.has(d.pluginId)
+        ? excludedSummary(d)
+        : {
+            ...d,
+            available: false,
+            checkFailed: false,
+            outdated: [],
+            heldBack: [],
+            uncheckable: [],
+          },
+    );
   }
 
-  const totalOutdated = summaries.reduce((sum, s) => sum + s.outdated.length, 0);
-  const totalUncheckable = summaries.reduce((sum, s) => sum + s.uncheckable.length, 0);
-  return { plugins: summaries, totalOutdated, totalUncheckable };
+  const sum = (pick: (s: OutdatedPluginSummary) => readonly unknown[]) =>
+    summaries.reduce((n, s) => n + pick(s).length, 0);
+  return {
+    plugins: summaries,
+    totalOutdated: sum((s) => s.outdated),
+    totalUncheckable: sum((s) => s.uncheckable),
+    totalHeldBack: sum((s) => s.heldBack),
+  };
 }
 
 /** Rendering choices for the outdated report: colour and terminal width. */
@@ -262,8 +351,14 @@ function changesRows(
  *     ! npm       (3 outdated)  bun, eslint, prettier
  *     ✔ pnpm      up to date
  *     ? appstore  unavailable: mas not on PATH
+ *     - system    excluded (skip.all)
+ *
+ *     Held back
+ *       npm       typescript (pinned ≤ 5.3.9), nodemon (skipped)
  *
  *     11 packages outdated. Run `macup all update` to upgrade.
+ *
+ * The held-back block shows only when a package is held back.
  */
 export function formatOutdatedReport(report: OutdatedReport, opts: FormatOptions = {}): string {
   const color = opts.color ?? false;
@@ -284,6 +379,10 @@ export function formatOutdatedReport(report: OutdatedReport, opts: FormatOptions
   const lines: string[] = [];
   for (const p of report.plugins) {
     const id = p.pluginId.padEnd(idPad);
+    if (p.excluded) {
+      lines.push(`  ${muted('-')} ${id}  ${muted('excluded (skip.all)')}`);
+      continue;
+    }
     if (!p.available) {
       lines.push(
         `  ${muted(log.GLYPHS.question)} ${id}  ${muted(`unavailable: ${p.reason ?? 'unknown'}`)}`,
@@ -307,6 +406,19 @@ export function formatOutdatedReport(report: OutdatedReport, opts: FormatOptions
     const count = `(${p.outdated.length} outdated)`.padEnd(countPad);
     lines.push(`  ${warning(log.GLYPHS.warning)} ${id}  ${accent(count)}  ${muted(namesStr)}`);
     if (opts.changes) lines.push(...changesRows(p.outdated, paint));
+  }
+
+  const held = report.plugins.filter((p) => p.heldBack.length > 0);
+  if (held.length > 0) {
+    lines.push('', `  ${accent('Held back')}`);
+    for (const p of held) {
+      const why = p.heldBack.map((e) =>
+        e.reason === 'pinned'
+          ? `${e.ref.name} (pinned ${log.GLYPHS.ceiling} ${e.pinnedAt})`
+          : `${e.ref.name} (skipped)`,
+      );
+      lines.push(`    ${p.pluginId.padEnd(idPad)}  ${muted(why.join(', '))}`);
+    }
   }
 
   lines.push('');
@@ -339,6 +451,8 @@ export function buildOutdatedCommand(deps: CliDeps) {
     async run({ args }) {
       // The lenient read: no applist names nothing, and outdated still runs.
       const applist = await new ConfigStore(deps.resolvePaths()).read();
+      // The pins and skips `update` reads, bundle pins under the applist's.
+      const policy = await openTracked(deps, 'read')();
       const dropped = droppedByPath(
         deps.registry,
         { platform: deps.platform, onPath: (bin) => deps.exec.onPath(bin) },
@@ -371,6 +485,7 @@ export function buildOutdatedCommand(deps: CliDeps) {
           },
           changes: Boolean(args.changes),
           dropped,
+          policy,
         }),
       );
       if (log.isJsonOutput()) log.printDocument(report);

@@ -7,7 +7,10 @@
  * tool you don't have — but a plugin whose check/list actually FAILED is
  * surfaced and fails the exit, so a CI gate never reports a clean bill of
  * health it couldn't verify. Reuses the outdated aggregation
- * (buildOutdatedReport) so check and outdated agree on "outdated".
+ * (buildOutdatedReport) so check and outdated agree on "outdated": a
+ * package `update` holds back, skipped or pinned, does not fail the exit,
+ * and neither does a backend `skip.all` names (#731). The shell notice
+ * (`macup init <shell>`) prints only on exit 1, so it follows suit.
  * Output is a single plain line on stdout (no header, spinner, or ANSI) so
  * `$(...)` consumers — the `macup init` snippets — capture it verbatim.
  * `--quiet` suppresses even that line.
@@ -20,6 +23,7 @@ import { nounCommandDef } from '../cli/surface';
 import type { CliDeps } from '../cli/types';
 import { print } from '../ui/log';
 import { type OutdatedReport, buildOutdatedReport } from './outdated';
+import { openTracked } from './tracked';
 
 /** True when any plugin's check/list failed for a non-benign reason. */
 export function hasCheckFailure(report: OutdatedReport): boolean {
@@ -55,6 +59,7 @@ export function buildCheckCommand(deps: CliDeps) {
       const report = await buildOutdatedReport({
         plugins: deps.registry,
         makeCtx: () => deps.pluginContext,
+        policy: await openTracked(deps, 'read')(),
       });
       if (report.totalOutdated > 0 || report.totalUncheckable > 0 || hasCheckFailure(report))
         process.exitCode = 1;

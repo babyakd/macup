@@ -16,6 +16,7 @@ function report(
     displayName: id.toUpperCase(),
     available: available ?? true,
     checkFailed: checkFailed ?? false,
+    heldBack: [],
     outdated: Array.from({ length: count }, (_, i) => ({
       ref: { kind: id, name: `pkg-${i}` },
       installed: true,
@@ -34,6 +35,7 @@ function report(
     plugins,
     totalOutdated: plugins.reduce((s, p) => s + p.outdated.length, 0),
     totalUncheckable: plugins.reduce((s, p) => s + p.uncheckable.length, 0),
+    totalHeldBack: 0,
   };
 }
 

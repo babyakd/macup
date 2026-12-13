@@ -68,7 +68,8 @@ latest version, the pin does not engage and the package upgrades.
 ## Skips exclude a package entirely
 
 A skip removes a package from updates regardless of version. Skip wins over
-everything: a skipped package is never even checked for being outdated.
+everything: a skipped package is never upgraded, pinned or not, outdated or
+not.
 
 ```bash
 # Never update these formulas
@@ -92,8 +93,8 @@ By default a `brew` pin or skip covers both formulas and casks. Add `--cask`,
 over the flat pin for the same name. The [`all`](/docs/reference/all) plugin
 tracks nothing and has no `pin`/`skip` subcommands.
 
-To leave a whole plugin out of `macup all install` and `macup all update`,
-list its id under `skip.all`:
+To leave a whole plugin out of `macup all install`, `macup all update`,
+`macup outdated` and `macup check`, list its id under `skip.all`:
 
 ```yaml
 skip:
@@ -101,7 +102,8 @@ skip:
     - system
 ```
 
-The run then reports `system: excluded (skip.all)`.
+The run then reports `system: excluded (skip.all)`. `macup outdated` shows
+the plugin as `excluded (skip.all)` and does not query it.
 
 ## How versions are compared
 
@@ -138,13 +140,45 @@ If nothing is left to upgrade, `update` prints `All <plugin> packages are
 up-to-date!`. With explicit names that match nothing outdated, it prints a
 `No matching outdated packages for: ...` hint instead.
 
+## What outdated and check count
+
+`macup outdated`, `macup check` and the shell notice from `macup init <shell>`
+use the same rule as `update`. A package that `update` holds back does not
+count as outdated:
+
+- A skipped package never counts as outdated.
+- A pinned package counts as outdated only when its newest version is at or
+  under the pin. When the newest version is over the pin, `update` holds the
+  package back, so it does not count.
+- A pin that macup cannot compare does not hold the package back, because
+  `update` upgrades that package anyway.
+
+`macup outdated` still lists each held-back package, apart from the outdated
+ones, with its reason:
+
+```text
+  ! brew  (1 outdated)  gh
+  ✔ npm   up to date
+
+  Held back
+    brew  legacy-dep (skipped)
+    npm   typescript (pinned ≤ 5.3.3)
+
+  1 package outdated. Run `macup all update` to upgrade.
+```
+
+`macup check` exits `0` when only held-back packages are behind. The shell
+notice prints only when `check` exits `1`, so it stays silent about them too.
+
 ## Where this is decided
 
 The classification is a pure function, `resolveSelection`, in
 `apps/cli/src/plugins/selection.ts`. It sorts each status into one of five
 buckets (`skipped`, `uncheckable`, `pinnedBlocked`, `pinUnenforceable`,
 `upgradable`) and runs before the
-tracked and explicit-name filters in `update`. See
+tracked and explicit-name filters in `update`. `update`, `outdated` and
+`check` all reach it through `selectionOf` in
+`apps/cli/src/plugins/operations.ts`, so the three cannot disagree. See
 [Configuration](/docs/guides/configuration) for the on-disk shape and the
 [config schema](/docs/reference/config-schema) for every key.
 
