@@ -201,13 +201,19 @@ describe('the docs reference lists the surface (#148)', () => {
 
   for (const plugin of withComposite(BUILTIN_PLUGINS)) {
     const id = plugin.manifest.id;
+    // --no-defer is the one flag left out: a backend that cannot name an open
+    // app accepts it and ignores it. `all` keeps it for its backends that can.
+    const holdsOpenApps = BUILTIN_PLUGINS.includes(plugin) ? plugin.appBundles !== undefined : true;
     it(`${id}: documents exactly the surface's verbs and, per verb, every flag`, () => {
       const doc = meta.plugins.find((p) => p.id === id);
       const s = surfaceOf(id);
       expect(doc?.commands.map((c) => c.name)).toEqual(s.verbs.map((v) => v.name));
       for (const verb of s.verbs) {
         const flags = doc?.commands.find((c) => c.name === verb.name)?.flags.map((f) => f.flag);
-        expect(flags, `${id} ${verb.name}`).toEqual(verb.flags.map((f) => f.flag));
+        const expected = verb.flags
+          .map((f) => f.flag)
+          .filter((f) => holdsOpenApps || f !== '--no-defer');
+        expect(flags, `${id} ${verb.name}`).toEqual(expected);
       }
     });
   }
