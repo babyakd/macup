@@ -13,6 +13,7 @@ import {
   type OutdatedReport,
   buildOutdatedCommand,
   buildOutdatedReport,
+  formatOutdatedReport,
 } from '../../../src/commands/outdated';
 import { FixtureExecRunner, loadFixtures } from '../../../src/exec/fixtures';
 import { tempApplist } from '../../fixtures/applist';
@@ -80,6 +81,12 @@ describe('buildOutdatedReport holds back what update holds back (#731)', () => {
       outdated: ['typescript', 'eslint'],
       heldBack: [],
     },
+    {
+      rule: 'a pin macup cannot compare leaves the package outdated, as update upgrades it',
+      yaml: 'pins:\n  npm:\n    typescript: nightly\n',
+      outdated: ['eslint', 'typescript'],
+      heldBack: [],
+    },
   ])('$rule', async ({ yaml, outdated, heldBack }) => {
     const { plugins, totalOutdated, totalHeldBack } = await report(yaml);
     const [npm] = plugins;
@@ -99,13 +106,15 @@ describe('buildOutdatedReport holds back what update holds back (#731)', () => {
   // Catches a skip.all that the report reads but still probes, or counts.
   it('leaves a plugin skip.all names out of the report, unprobed', async () => {
     const exec = await npmRunner();
-    const { plugins, totalOutdated } = await report('skip:\n  all:\n    - npm\n', exec);
+    const built = await report('skip:\n  all:\n    - npm\n', exec);
+    const { plugins, totalOutdated } = built;
 
     expect(plugins).toEqual([
       expect.objectContaining({ pluginId: 'npm', excluded: true, outdated: [], heldBack: [] }),
     ]);
     expect(totalOutdated).toBe(0);
     expect(exec.calls).toEqual([]);
+    expect(formatOutdatedReport(built).split('\n')[0]).toBe('  - npm   excluded (skip.all)');
   });
 });
 

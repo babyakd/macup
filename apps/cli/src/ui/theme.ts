@@ -29,6 +29,8 @@ export const GLYPHS = {
   /** A check that ran out of time, in the dashboard: a clock face, apart from a failure's cross. */
   timeout: '◷',
   bullet: '•',
+  /** A backend left out on purpose, as `skip.all` leaves one out of `macup outdated` (#731). */
+  excluded: '-',
   /** Before Star on GitHub, the About window's button (#564). */
   star: '★',
   arrow: '→',

@@ -131,6 +131,16 @@ export interface OutdatedReportDeps {
   readonly policy?: PolicyLookup;
 }
 
+/** The reason an excluded backend's row gives, as `all update` says it. */
+const EXCLUDED_REASON = 'excluded (skip.all)';
+
+// A backend that gave no listing: never asked, or asked and unable to answer.
+function unanswered(
+  backend: Pick<OutdatedPluginSummary, 'pluginId' | 'displayName' | 'reason' | 'checkFailed'>,
+): OutdatedPluginSummary {
+  return { ...backend, available: false, outdated: [], heldBack: [], uncheckable: [] };
+}
+
 const NO_POLICY: PolicyLookup = {
   selectionFor: () => ({ pinned: new Map(), skipped: new Set() }),
 };
@@ -205,22 +215,14 @@ export async function buildOutdatedReport(deps: OutdatedReportDeps): Promise<Out
   const excluded = skippedFromAll(policy);
   const total = deps.plugins.filter((p) => !excluded.has(p.manifest.id)).length;
   let completed = 0;
-  const excludedSummary = (b: Pick<OutdatedPluginSummary, 'pluginId' | 'displayName'>) => ({
-    pluginId: b.pluginId,
-    displayName: b.displayName,
-    available: false,
-    excluded: true,
-    reason: 'excluded (skip.all)',
-    checkFailed: false,
-    outdated: [],
-    heldBack: [],
-    uncheckable: [],
-  });
 
   const summaries = await Promise.all(
     deps.plugins.map(async (plugin): Promise<OutdatedPluginSummary> => {
       const { id, displayName } = plugin.manifest;
-      if (excluded.has(id)) return excludedSummary({ pluginId: id, displayName });
+      if (excluded.has(id)) {
+        const row = { pluginId: id, displayName, reason: EXCLUDED_REASON, checkFailed: false };
+        return { ...unanswered(row), excluded: true };
+      }
       const ctx = deps.makeCtx();
       try {
         const outcome = await probe(plugin, ctx, {});
@@ -241,16 +243,12 @@ export async function buildOutdatedReport(deps: OutdatedReportDeps): Promise<Out
         // list() (we couldn't ask); 'failed'/'timeout' are a genuine failure
         // to determine state. checkFailed distinguishes the two so `check`
         // never reports a clean bill of health it couldn't actually verify.
-        return {
+        return unanswered({
           pluginId: id,
           displayName,
-          available: false,
           reason: outcome.kind === 'timeout' ? 'probe timed out' : outcome.message,
           checkFailed: outcome.kind !== 'unavailable',
-          outdated: [],
-          heldBack: [],
-          uncheckable: [],
-        };
+        });
       } finally {
         completed += 1;
         deps.onProgress?.({
@@ -263,20 +261,7 @@ export async function buildOutdatedReport(deps: OutdatedReportDeps): Promise<Out
     }),
   );
 
-  for (const d of deps.dropped ?? []) {
-    summaries.push(
-      excluded.has(d.pluginId)
-        ? excludedSummary(d)
-        : {
-            ...d,
-            available: false,
-            checkFailed: false,
-            outdated: [],
-            heldBack: [],
-            uncheckable: [],
-          },
-    );
-  }
+  for (const d of deps.dropped ?? []) summaries.push(unanswered({ ...d, checkFailed: false }));
 
   const sum = (pick: (s: OutdatedPluginSummary) => readonly unknown[]) =>
     summaries.reduce((n, s) => n + pick(s).length, 0);
@@ -380,7 +365,7 @@ export function formatOutdatedReport(report: OutdatedReport, opts: FormatOptions
   for (const p of report.plugins) {
     const id = p.pluginId.padEnd(idPad);
     if (p.excluded) {
-      lines.push(`  ${muted('-')} ${id}  ${muted('excluded (skip.all)')}`);
+      lines.push(`  ${muted(log.GLYPHS.excluded)} ${id}  ${muted(p.reason ?? EXCLUDED_REASON)}`);
       continue;
     }
     if (!p.available) {
@@ -449,9 +434,12 @@ export function buildOutdatedCommand(deps: CliDeps) {
   return defineCommand({
     ...nounCommandDef('outdated'),
     async run({ args }) {
-      // The lenient read: no applist names nothing, and outdated still runs.
+      // The lenient read, for the PATH filter alone: it names nothing when
+      // there is no applist.
       const applist = await new ConfigStore(deps.resolvePaths()).read();
       // The pins and skips `update` reads, bundle pins under the applist's.
+      // This read is strict, as `update`'s is: a held-back package cannot be
+      // told apart without a valid applist.
       const policy = await openTracked(deps, 'read')();
       const dropped = droppedByPath(
         deps.registry,

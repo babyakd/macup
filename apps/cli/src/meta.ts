@@ -333,7 +333,7 @@ export function docsMetadata(): DocsMetadata {
         key: 'skip',
         type: 'Record<plugin, string[]>',
         description:
-          'Packages excluded from all updates, and never counted as outdated by `macup outdated` or `macup check`. A plugin entry may instead be a per-subtype map (`skip.brew.casks`). `skip.all` lists plugin ids to leave out of `macup all install`, `macup all update`, `macup outdated` and `macup check`.',
+          'Packages excluded from all updates. A plugin entry may instead be a per-subtype map (`skip.brew.casks`). `skip.all` lists plugin ids to leave out of `macup all install` and `macup all update`.',
       },
       {
         key: 'plugins.disabled',
