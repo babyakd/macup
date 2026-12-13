@@ -17,8 +17,7 @@
  *
  * The verbs run through the session (ADR 0054): space marks rows, u updates
  * the marked rows or the row at the cursor, U updates the tab's outdated
- * tracked packages, or on the ALL tab everything outdated, as `macup all
- * update` does, i installs, and t tracks the untracked rows or, once y
+ * tracked packages, i installs, and t tracks the untracked rows or, once y
  * confirms, untracks the tracked ones. Every verb runs in the run window,
  * which follows its output, and Alt with o opens it again once it is closed.
  * While a verb runs with its window closed, its button on the Actions row
@@ -1383,7 +1382,7 @@ export function Dashboard({
 
   // The tracked packages on the tab with an update, which Update all updates.
   const trackedRows = tableRows(plugins, tracked, checks, tabId, 'tracked');
-  const outdated = trackedRows.filter((r) => r.state === 'outdated');
+  const outdated = session.updateAllRows(tracked, checks, tabId);
   const updateAll = () => {
     setDialog(undefined);
     if (dialog?.kind === 'confirm-all' && dialog.rows !== undefined)

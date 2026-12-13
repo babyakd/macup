@@ -40,8 +40,8 @@ const noBundles = (store: ConfigStore) => ({
 });
 
 /** A session over an npm applist tracking `typescript`, checked once from the recording. */
-async function npmSession(applist: ReturnType<typeof tempApplist>) {
-  const store = await applist.store('npm: [typescript]\n');
+async function npmSession(applist: ReturnType<typeof tempApplist>, text = 'npm: [typescript]\n') {
+  const store = await applist.store(text);
   const exec = new FixtureExecRunner({ fixtures: await loadFixtures(NPM_RECORDING) });
   const signal = new AbortController().signal;
   const before = await checkBackend(npmPlugin, { exec, signal }, store);
@@ -64,8 +64,9 @@ async function npmSession(applist: ReturnType<typeof tempApplist>) {
     authorize: async () => undefined,
     bundles: noBundles(store),
   });
-  const rows = tableRows(PLUGINS, trackedPackages(PLUGINS, store), checks, 'all');
-  return { session, checks, rows };
+  const tracked = trackedPackages(PLUGINS, store);
+  const rows = tableRows(PLUGINS, tracked, checks, 'all');
+  return { session, checks, rows, tracked };
 }
 
 /**
@@ -251,25 +252,28 @@ describe('DashboardSession', () => {
     );
   });
 
-  // eslint is outdated but not tracked. The ALL tab's U is `macup all update`,
-  // and a backend listed under skip.all sits it out, so it asks no root.
+  it('lists only updates allowed by pins, skips and the current tab in the confirmation', async () => {
+    const { session, checks, tracked } = await npmSession(
+      applist,
+      'npm: [typescript, eslint]\npins:\n  npm:\n    eslint: 9.39.2\nskip:\n  all: [npm]\n',
+    );
+
+    expect(session.updateAllRows(tracked, checks, 'all')).toEqual([]);
+    expect(session.updateAllRows(tracked, checks, 'npm').map((r) => r.name)).toEqual([
+      'typescript',
+    ]);
+  });
+
+  // eslint is outdated but untracked. skip.all keeps system out of the ALL tab's run.
   it.each([
-    [
-      'the ALL tab takes everything outdated that skip.all allows',
-      { verb: 'update-all', backends: ['npm', 'system'], composite: true },
-      ['npm/typescript@5.3.3,npm/eslint@9.39.2', 'typescript', 'eslint'],
-    ],
-    [
-      "a backend tab's update stays on the tracked packages",
-      { verb: 'update-all', backends: ['npm'] },
-      ['npm/typescript@5.3.3', 'typescript'],
-    ],
-  ] as const)('%s', async (_case, request, [record, ...updated]) => {
+    ['the ALL tab', { verb: 'update-all', backends: ['npm', 'system'], composite: true }],
+    ['a backend tab', { verb: 'update-all', backends: ['npm'] }],
+  ] as const)('updates only tracked packages on %s', async (_case, request) => {
     const commands = await updateAll(applist, SKIP_ALL_SYSTEM, request as VerbRequest);
 
     expect(commands).toEqual([
-      `record ${record}`,
-      ...updated.map((name) => `npm update -g ${name}`),
+      'record npm/typescript@5.3.3',
+      'npm update -g typescript',
       'npm list -g --json',
       'npm outdated -g --json',
     ]);

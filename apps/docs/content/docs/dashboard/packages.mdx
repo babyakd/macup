@@ -38,7 +38,10 @@ verb.
 `alt+u`, or the Update button, updates the marked rows. With two or more
 outdated rows marked, it asks first, in a dialog that lists them with their
 plugin and versions. `alt+U`, or the Update all button, asks first, then
-updates everything on the tab. The run shows in the
+updates the tracked packages listed in the dialog. The list leaves out
+skipped packages and updates blocked by a version pin. On the `ALL` tab,
+it also leaves out plugins listed under `skip.all`. The command-line
+`macup all update` also updates untracked packages. The run shows in the
 [run window](/docs/dashboard/windows).
 
 ## Track what you already have

@@ -110,6 +110,8 @@ import {
   resolveInfoCommand,
   runBatch,
   runInfoCommand,
+  selectionOf,
+  skippedFromAll,
   trackGroups,
   untrackGroups,
   writePluginSetting,
@@ -148,10 +150,11 @@ import {
   type TrackedPackage,
   canTrack,
   rowKey,
+  tableRows,
   trackedPackages,
 } from './rows';
 import { selfUpdateSaid } from './self-update';
-import { type Tab, buildTabs } from './tabs';
+import { ALL_TAB, type Tab, buildTabs } from './tabs';
 import type { Availability, ScanOutcome } from './wizard';
 
 /** How a line of a run reads. */
@@ -206,11 +209,7 @@ export type VerbRequest =
       /** Update the tracked packages on these backends that are outdated and that pins and skips allow. */
       readonly verb: 'update-all';
       readonly backends: readonly string[];
-      /**
-       * Sent from the ALL tab, which updates as `macup all update` does:
-       * everything outdated, tracked or not, and a backend listed under
-       * `skip.all` sits it out (ADR 0037).
-       */
+      /** The ALL tab also leaves out backends listed under skip.all (ADR 0037). */
       readonly composite?: boolean;
     }
   | {
@@ -700,6 +699,29 @@ export class DashboardSession {
       .map(({ plugin }) => plugin);
   }
 
+  /** The rows Update all can change, for its count, confirmation and queue. */
+  updateAllRows(
+    tracked: readonly TrackedPackage[],
+    checks: ReadonlyMap<string, BackendCheck>,
+    tab: string,
+  ): Row[] {
+    const excluded = tab === ALL_TAB ? skippedFromAll(this.tracked) : undefined;
+    const plugins = this.plugins().filter(({ manifest: { id } }) =>
+      tab === ALL_TAB ? !excluded?.has(id) : tab === id,
+    );
+    const eligible = new Map<string, BackendCheck>();
+    for (const plugin of plugins) {
+      const id = plugin.manifest.id;
+      const { upgradable, pinUnenforceable } = selectionOf(
+        plugin,
+        loadedStatuses(checks, id),
+        this.tracked,
+      );
+      eligible.set(id, { state: 'loaded', statuses: [...upgradable, ...pinUnenforceable] });
+    }
+    return tableRows(plugins, tracked, eligible, tab).filter((row) => row.state === 'outdated');
+  }
+
   /** Every plugin Settings lists, in registry order, each with its setting (ADR 0099). */
   settings(): readonly SettingsRow[] {
     return this.supported().map(({ plugin, available }) => ({
@@ -909,10 +931,9 @@ export class DashboardSession {
         return this.update(this.backends(refs.keys()), { refs }, listing, changing);
       }
       case 'update-all':
-        // The ALL tab's U is `macup all update`. A backend tab's stays tracked.
         return this.update(
           this.backends(request.backends),
-          request.composite ? { composite: true, showAll: true } : {},
+          request.composite ? { composite: true } : {},
           listing,
           changing,
         );
