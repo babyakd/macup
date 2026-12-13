@@ -52,7 +52,13 @@ export class TracingExecRunner implements ExecRunner {
     // Masked the way the log masks argv (ADR 0045, #123): `--debug 2> trace.txt`
     // is the usual way a trace reaches an issue. The inner runner still gets
     // the real arguments.
-    const cmdLine = args.length > 0 ? `${cmd} ${redactArgs(args).join(' ')}` : cmd;
+    // The env the caller passed leads the line, as a shell would spell it, so
+    // a trace shows why a backend behaved as it did: brew keeps the
+    // dependencies an uninstall frees under HOMEBREW_NO_AUTOREMOVE (#729).
+    // Masked by the same rule, since `KEY=value` is the shape it reads.
+    const envWords = redactArgs(Object.entries(opts?.env ?? {}).map(([k, v]) => `${k}=${v}`));
+    const words = [...envWords, cmd, ...redactArgs(args)];
+    const cmdLine = words.join(' ');
     const cap = Math.max(20, this.maxLineWidth - 2);
 
     // Pre-trace: announce the command before invoking inner. Long-running

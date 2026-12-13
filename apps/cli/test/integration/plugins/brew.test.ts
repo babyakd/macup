@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import brewPlugin from '../../../plugins/brew';
 import { type FixtureEntry, FixtureExecRunner, loadFixtures } from '../../../src/exec/fixtures';
-import type { PluginContext } from '../../../src/plugins/types';
+import type { ExecRunOptions, PluginContext } from '../../../src/plugins/types';
 
 /** Every call a spied `ctx.exec.run` received, as `[cmd, ...args]`. */
 const argv = (run: { mock: { calls: unknown[][] } }): string[][] =>
@@ -163,6 +163,55 @@ describe('brew plugin — update', () => {
       brewPlugin.update?.(ctx, [{ kind: 'cask', name: 'firefox' }], {}),
     ).resolves.toBeUndefined();
     expect(argv(run)).toContainEqual(['brew', 'upgrade', '--cask', 'firefox']);
+  });
+});
+
+// Homebrew 7 runs `brew autoremove` after every `brew uninstall` unless
+// HOMEBREW_NO_AUTOREMOVE is set, which removes formulae no confirmation
+// listed (#729, ADR 0039, ADR 0103). Only the uninstall carries it.
+describe('brew plugin — HOMEBREW_NO_AUTOREMOVE (#729)', () => {
+  const done = { stdout: '', stderr: '', exitCode: 0 };
+  it.each<[string, (ctx: PluginContext) => Promise<void> | undefined, string, boolean]>([
+    [
+      'uninstall a formula',
+      (ctx) => brewPlugin.uninstall?.(ctx, [{ kind: 'formula', name: 'jq' }], {}),
+      'brew uninstall --formula jq',
+      true,
+    ],
+    [
+      'uninstall a cask with --zap',
+      (ctx) => brewPlugin.uninstall?.(ctx, [{ kind: 'cask', name: 'iterm2' }], { zap: true }),
+      'brew uninstall --cask --zap iterm2',
+      true,
+    ],
+    [
+      'upgrade',
+      (ctx) => brewPlugin.update?.(ctx, [{ kind: 'formula', name: 'git' }], {}),
+      'brew upgrade git',
+      false,
+    ],
+    [
+      'install',
+      (ctx) => brewPlugin.install?.(ctx, [{ kind: 'formula', name: 'jq' }], {}),
+      'brew install jq',
+      false,
+    ],
+  ])('%s: the variable is set only on an uninstall', async (_, act, line, carries) => {
+    const [cmd, ...args] = line.split(' ') as [string, ...string[]];
+    const exec = new FixtureExecRunner({ fixtures: [{ cmd, args, result: done }] });
+    const run = vi.spyOn(exec, 'run');
+    const ctx: PluginContext = {
+      exec,
+      log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+      signal: new AbortController().signal,
+    };
+    await act(ctx);
+
+    expect(argv(run)).toEqual([line.split(' ')]);
+    // FixtureExecRunner.run declares two parameters, so the options the
+    // plugin passed are read from the spy's raw call.
+    const opts = (run.mock.calls[0] as unknown[])[2] as ExecRunOptions;
+    expect(opts.env).toEqual(carries ? { HOMEBREW_NO_AUTOREMOVE: '1' } : undefined);
   });
 });
 

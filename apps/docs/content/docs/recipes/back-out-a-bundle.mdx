@@ -43,6 +43,9 @@ macup bundle uninstall team-baseline
 On a terminal, macup lists the packages it will remove and asks. The answer
 defaults to no, so a bare Enter removes nothing.
 
+macup stops Homebrew from removing unneeded dependencies on its own, so it
+removes only what the confirmation lists.
+
 In a script, or anywhere with no terminal, macup has nobody to ask, so it
 stops before it removes anything. Pass `--yes` to answer in advance:
 

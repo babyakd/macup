@@ -71,15 +71,26 @@ export function filterOutdated(
 /** One command as the helpers run it: the program, then its arguments. */
 export type Argv = readonly [cmd: string, args: readonly string[]];
 
+/** How {@link mutateRefs} runs each ref's command, beyond its argv. */
+export interface MutateRun {
+  /** Extra environment every command takes, as `ExecRunOptions.env` does. */
+  readonly env?: Readonly<Record<string, string>>;
+  /**
+   * Names a failure the backend refused by its own rule, which marks that
+   * ref's failure `refused` (ADR 0082). For an uninstall.
+   */
+  readonly refused?: (result: ExecResult) => boolean;
+}
+
 /**
  * Run a mutating command once per package ref. The loop that used to live in
  * every plugin's `runAll` lives here: honour `dryRun`, pass the cancellation
  * signal, tag output as a `user-action` so it streams to the gutter, and
  * attempt every ref in the batch rather than aborting at the first failure —
  * one ref's non-zero exit no longer strands the rest of the batch. A plugin
- * supplies only the argv for a ref via `command`, and, for an uninstall,
- * `refused` to name a failure the backend refused by its own rule, which
- * marks that ref's failure `refused` (ADR 0082).
+ * supplies only the argv for a ref via `command`, and, through `run`, the
+ * environment every command takes and, for an uninstall, which failures the
+ * backend refused by its own rule.
  * @throws {@link ErrMutateFailed} once, after every ref has been attempted,
  * when one or more failed — never a bare `Error` (#122).
  */
@@ -88,8 +99,10 @@ export async function mutateRefs(
   refs: readonly PackageRef[],
   opts: MutateOptions,
   command: (ref: PackageRef) => Argv,
-  refused?: (result: ExecResult) => boolean,
+  run: MutateRun = {},
 ): Promise<void> {
+  const { env, refused } = run;
+  const runOpts = { signal: ctx.signal, kind: 'user-action' as const, ...(env && { env }) };
   const failures: MutateFailure[] = [];
   for (const ref of refs) {
     const argv = command(ref);
@@ -98,7 +111,7 @@ export async function mutateRefs(
       continue;
     }
     const [cmd, args] = argv;
-    const r = await ctx.exec.run(cmd, args, { signal: ctx.signal, kind: 'user-action' });
+    const r = await ctx.exec.run(cmd, args, runOpts);
     if (r.exitCode !== 0) {
       const message = boundedFailureMessage(r);
       failures.push(refused?.(r) ? { ref, message, refused: true } : { ref, message });
