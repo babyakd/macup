@@ -55,6 +55,7 @@ const installReport = buildMutationReport('install', [
 const outdatedReport: OutdatedReport = {
   totalOutdated: 3,
   totalUncheckable: 0,
+  totalHeldBack: 0,
   plugins: [
     {
       pluginId: 'brew',
@@ -62,6 +63,7 @@ const outdatedReport: OutdatedReport = {
       available: true,
       checkFailed: false,
       outdated: [status('git', true), status('jq', true)],
+      heldBack: [],
       uncheckable: [],
     },
     {
@@ -70,6 +72,7 @@ const outdatedReport: OutdatedReport = {
       available: true,
       checkFailed: false,
       outdated: [status('eslint', true)],
+      heldBack: [],
       uncheckable: [],
     },
     {
@@ -78,6 +81,7 @@ const outdatedReport: OutdatedReport = {
       available: true,
       checkFailed: false,
       outdated: [],
+      heldBack: [],
       uncheckable: [],
     },
     {
@@ -87,6 +91,7 @@ const outdatedReport: OutdatedReport = {
       reason: 'boom',
       checkFailed: true,
       outdated: [],
+      heldBack: [],
       uncheckable: [],
     },
   ],

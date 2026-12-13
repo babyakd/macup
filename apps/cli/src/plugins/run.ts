@@ -42,6 +42,7 @@ import {
   refKey,
   runBatch,
   selectUpdate,
+  skippedFromAll,
 } from './operations';
 import { DISABLED_REASON, type DeferredPackage, type PluginRun } from './plugin-run';
 import { type ProbeOptions, type ProbeOutcome, probe, probeOutcomeReason } from './probe';
@@ -213,7 +214,7 @@ async function planRun(
     store ??= env.openStore();
     return store;
   };
-  const skipAll = scope.composite ? (await openStore()).selectionFor('all').skipped : new Set();
+  const skipAll = scope.composite ? skippedFromAll(await openStore()) : new Set();
 
   const excluded: string[] = [];
   const planned: BackendPlan[] = [];

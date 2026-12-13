@@ -103,12 +103,14 @@ function catalogue(): string[] {
   const outdated: OutdatedReport = {
     totalOutdated: 8,
     totalUncheckable: 1,
+    totalHeldBack: 0,
     plugins: [
       {
         pluginId: 'brew',
         displayName: 'Homebrew',
         available: true,
         checkFailed: false,
+        heldBack: [],
         outdated: ['deno', 'gh', 'netlify-cli', 'pipenv', 'a', 'b', 'c', 'd'].map((n) =>
           st(n, '1', '2'),
         ),
@@ -119,6 +121,7 @@ function catalogue(): string[] {
         displayName: 'npm',
         available: true,
         checkFailed: false,
+        heldBack: [],
         outdated: [],
         uncheckable: [],
       },
@@ -127,6 +130,7 @@ function catalogue(): string[] {
         displayName: 'App Store',
         available: true,
         checkFailed: false,
+        heldBack: [],
         outdated: [],
         uncheckable: [st('Xcode', '15')],
       },
@@ -136,6 +140,7 @@ function catalogue(): string[] {
         available: false,
         reason: 'missing: pip',
         checkFailed: false,
+        heldBack: [],
         outdated: [],
         uncheckable: [],
       },

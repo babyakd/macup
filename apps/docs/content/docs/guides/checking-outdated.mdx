@@ -38,6 +38,30 @@ Rows read as:
 - `` ? <id>  unavailable: `<binary>` not on PATH ``: the applist tracks packages
   for this plugin, but its binary is not on PATH. `macup diff` reports it the
   same way.
+- `- <id>  excluded (skip.all)`: your applist lists this plugin under
+  `skip.all`, so macup does not query it.
+
+## Held-back packages
+
+A package that `macup all update` would not upgrade does not count as
+outdated. That is a skipped package, or a pinned package whose newest version
+is over its pin. `outdated` lists these packages under `Held back`, apart from
+the outdated ones, with the reason for each:
+
+```text
+  ! brew  (1 outdated)  gh
+  ✔ npm   up to date
+
+  Held back
+    brew  legacy-dep (skipped)
+    npm   typescript (pinned ≤ 5.3.3)
+
+  1 package outdated. Run `macup all update` to upgrade.
+```
+
+`macup check` and the shell notice count the same way, so a held-back package
+never makes `check` exit `1`. [Selective updates](/docs/concepts/selective-updates#what-outdated-and-check-count)
+gives the whole rule.
 
 Pending macOS updates from `softwareupdate` count as outdated, under `system`.
 
@@ -84,7 +108,9 @@ macup outdated --json
 [Scripting macup](/docs/guides/scripting#json-output) documents the payload and
 how to parse it with jq. With `--changes`, each outdated entry also has a
 `changesUrl` string when a link is known, or a `changesTitle` string when the
-plugin gives a title instead.
+plugin gives a title instead. Held-back packages are in each plugin's
+`heldBack` array, not in `outdated`. Each one has a `reason` of `skipped` or
+`pinned`.
 
 ## Per-plugin listings
 

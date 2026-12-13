@@ -29,7 +29,13 @@ import { ElevatedExecRunner, type Elevation, declinedMessage, elevates } from '.
 import { boundFailureText, boundedFailureMessage } from './helpers';
 import { type DryRanPlugin, type FailedPlugin, type RanPlugin, dryRan } from './plugin-run';
 import { type ProbeOptions, errorMessage, probe, probeOrThrow, probeOutcomeReason } from './probe';
-import { type NameIdentity, type SelectionPolicy, ownName, resolveSelection } from './selection';
+import {
+  type NameIdentity,
+  type SelectionPolicy,
+  type SelectionResult,
+  ownName,
+  resolveSelection,
+} from './selection';
 import { configKeyForSubtype, kindForConfigKey, packageRefForSubtype } from './subtype-table';
 import type {
   InfoCommand,
@@ -364,6 +370,35 @@ export interface UpdatePlan {
   readonly unmatched: string[];
 }
 
+/** The applist read that decides which packages are held back: the pin and skip policy alone. */
+export type PolicyLookup = Pick<PolicyStore, 'selectionFor'>;
+
+/**
+ * The pin and skip rule over one plugin's listing: {@link resolveSelection}
+ * with the plugin's policy, Package identity rule and version comparator. The
+ * one rule `update`, `outdated` and `check` hold a package back by, so a
+ * skipped or pinned package is never nagged about where it is never upgraded
+ * (#731).
+ */
+export function selectionOf(
+  plugin: Plugin,
+  statuses: readonly PackageStatus[],
+  store: PolicyLookup,
+): SelectionResult {
+  const { manifest } = plugin;
+  return resolveSelection(
+    statuses,
+    store.selectionFor(manifest.id),
+    identityRule(manifest),
+    manifest.compareVersions,
+  );
+}
+
+/** The backend ids `skip.all` leaves out of the Composite: its runs, `outdated` and `check` (ADR 0037). */
+export function skippedFromAll(store: PolicyLookup): ReadonlySet<string> {
+  return store.selectionFor('all').skipped;
+}
+
 /**
  * Select the update from a listing already taken: pin/skip precedence over
  * the whole listing, then scoping of the refs. The pure half of
@@ -378,11 +413,10 @@ export function selectUpdate(
   scope: UpdateScope,
 ): UpdatePlan {
   const { manifest } = plugin;
-  const { upgradable, pinnedBlocked, skipped, pinUnenforceable, uncheckable } = resolveSelection(
+  const { upgradable, pinnedBlocked, skipped, pinUnenforceable, uncheckable } = selectionOf(
+    plugin,
     statuses,
-    store.selectionFor(manifest.id),
-    identityRule(manifest),
-    manifest.compareVersions,
+    store,
   );
   // Unenforceable pins still upgrade (ADR 0023 stays permissive), after the
   // upgradable set, as the verb always ordered them.
@@ -1204,7 +1238,7 @@ export function pluginSetting(
   id: string,
 ): PluginSetting {
   if (store.disabledPlugins().includes(id)) return 'disabled';
-  return store.selectionFor('all').skipped.has(id) ? 'not-in-all' : 'enabled';
+  return skippedFromAll(store).has(id) ? 'not-in-all' : 'enabled';
 }
 
 /**

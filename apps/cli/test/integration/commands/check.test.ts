@@ -10,6 +10,7 @@ import type { CliDeps } from '../../../src/cli/types';
 import { buildCheckCommand } from '../../../src/commands/check';
 import { type FixtureEntry, FixtureExecRunner, loadFixtures } from '../../../src/exec/fixtures';
 import type { ExecRunner, Plugin } from '../../../src/plugins/types';
+import { tempApplist } from '../../fixtures/applist';
 
 // The committed npm recording reports eslint + typescript outdated (2).
 const OUTDATED_FIXTURE_PATH = join(__dirname, '../../fixtures/recordings/npm.json');
@@ -32,6 +33,9 @@ const CLEAN_FIXTURES: FixtureEntry[] = [
   },
 ];
 
+// An empty applist: no pin or skip holds anything back.
+const applist = tempApplist();
+
 function mkDeps(exec: ExecRunner, registry: Plugin[] = [npmPlugin]): CliDeps {
   const log = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
   const signal = new AbortController().signal;
@@ -42,6 +46,7 @@ function mkDeps(exec: ExecRunner, registry: Plugin[] = [npmPlugin]): CliDeps {
     signal,
     // check.ts now reads the shared triple off pluginContext (#136).
     pluginContext: { exec, log, signal },
+    getStore: applist.open(''),
   } as unknown as CliDeps;
 }
 
