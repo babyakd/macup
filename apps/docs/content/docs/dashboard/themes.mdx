@@ -1,11 +1,11 @@
 ---
-title: Colour themes
-description: The colour themes of the dashboard and how to change one.
+title: Colour themes and pills
+description: The colour themes and the pill style of the Dashboard, and how to change them.
 ---
 
-# Colour themes
+# Colour themes and pills
 
-The dashboard draws in Monokai Modern by default, on its own dark background.
+The Dashboard draws in Monokai Modern by default, on its own dark background.
 Pass `--theme <name>`, or set `ui.theme` in the applist, to choose another:
 
 - `monokai-modern`, `monokai` (Monokai Classic), `monokai-machine`,
@@ -17,18 +17,42 @@ Pass `--theme <name>`, or set `ui.theme` in the applist, to choose another:
 The Monokai themes, Dracula and Tokyo Night paint their own background, so
 their text keeps a contrast of 4.5:1 or more on any terminal. The others draw
 on the terminal's background. On a terminal without 24-bit colour, the
-dashboard picks the nearest of the 256 colours.
+Dashboard picks the nearest of the 256 colours. Without colour, as when
+`NO_COLOR` is set, every theme draws as `mono`.
 
-Press `alt+c` in the dashboard for the next theme and `alt+C` for the
-previous one.
-The new theme's name shows in the middle of the screen, and the dashboard saves
-it as `ui.theme` in the applist. A theme chosen with `--theme` lasts for that
-run only, so `alt+c` saves nothing then.
+## Change the theme
 
-The Theme row of the Settings window (`alt+,`) changes the same value. `←→`
-step through the themes, the dashboard draws in the new one at once, and the
-applist saves it. Settings shows the theme `alt+c` chose, too. Under
-`--theme`, Settings still saves your choice, and says it takes effect on a run
-without the flag.
+Press `alt+c` in the Dashboard for the next theme and `alt+C` for the
+previous one. The new theme's name shows in the middle of the screen, and the
+Dashboard saves it as `ui.theme` in the applist. Without colour, `alt+c` still
+saves your pick, and the theme shows once colour is on. A theme chosen with
+`--theme` lasts for that run only, so `alt+c` saves nothing then.
 
-![The dashboard after alt+c, with the new theme name Monokai Classic in the middle of the screen](/dashboard/theme.png)
+The Theme row of the [Settings](/docs/dashboard/settings) window (`alt+,`)
+changes the same value. `←→` step through the themes, the Dashboard draws in
+the new one at once, and the applist saves it. Settings shows the theme
+`alt+c` chose, too. Under `--theme`, Settings still saves your choice, and says
+it takes effect on a run without the flag.
+
+![The Dashboard after alt+c, with the new theme name Monokai Classic in the middle of the screen](/dashboard/theme.png)
+
+## Pill style
+
+The pill style sets the ends of the pills, such as the breadcrumb in the top
+bar. `ui.pills` in the applist takes one of three values:
+
+- `round` draws rounded caps, and the breadcrumb's pills point into each other.
+- `square` draws plain ends, and a blank cell parts the breadcrumb's pills.
+- `auto`, the default, draws round caps only in a terminal known to draw
+  them: iTerm2, Ghostty, WezTerm, kitty and the VS Code terminal. Elsewhere it
+  draws square ends.
+
+The round caps are Powerline glyphs. A terminal that neither draws them itself
+nor has a font that holds them shows a box in their place, so choose `square`
+there.
+
+The Pill style row of the [Settings](/docs/dashboard/settings) window changes
+`ui.pills`, and the new style shows at once. `MACUP_PILLS=round` or
+`MACUP_PILLS=square` in the environment outranks the applist. While the
+variable is set, Settings still saves your choice, and says it takes effect
+once the variable is gone.
