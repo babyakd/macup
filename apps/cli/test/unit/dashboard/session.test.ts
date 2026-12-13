@@ -309,6 +309,10 @@ describe('DashboardSession', () => {
     session.listen((line) => said.push(`${line.tone} ${line.text}`));
 
     const rows = tableRows(PLUGINS, trackedPackages(PLUGINS, store), checks, 'all');
+    expect(rows.map((row) => [row.name, row.state])).toEqual([
+      ['typescript', 'pinned'],
+      ['eslint', 'skipped'],
+    ]);
     await session.run({ verb: 'update', rows }, checks, () => {});
 
     expect(said).toEqual([

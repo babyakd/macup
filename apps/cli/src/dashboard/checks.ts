@@ -27,14 +27,17 @@
  */
 
 import { ErrPluginUnavailable, ProbeTimeoutError } from '../errors';
-import { type TrackedStore, listPackages } from '../plugins/operations';
+import { type PolicyStore, listPackages, selectionOf } from '../plugins/operations';
 import { errorMessage } from '../plugins/probe';
 import type { Logger, PackageStatus, Plugin, PluginContext } from '../plugins/types';
+
+/** A listed package and, for an update the planner holds back, the reason shown in the table. */
+export type CheckedPackage = PackageStatus & { readonly held?: 'pinned' | 'skipped' };
 
 /** Where one backend's check stands. */
 export type BackendCheck =
   | { readonly state: 'checking' }
-  | { readonly state: 'loaded'; readonly statuses: readonly PackageStatus[] }
+  | { readonly state: 'loaded'; readonly statuses: readonly CheckedPackage[] }
   | {
       readonly state: 'unavailable' | 'failed' | 'timed-out';
       /** The line the dashboard draws: what happened, then any fix. Names no key. */
@@ -108,7 +111,7 @@ export function problemText(
 export async function checkBackend(
   plugin: Plugin,
   deps: Pick<PluginContext, 'exec' | 'signal'>,
-  store: TrackedStore,
+  store: PolicyStore,
   timeoutMs: number = checkTimeoutMs(plugin),
 ): Promise<BackendCheck> {
   try {
@@ -119,7 +122,17 @@ export async function checkBackend(
       { showAll: true },
       { timeoutMs },
     );
-    return { state: 'loaded', statuses };
+    const { skipped, pinnedBlocked } = selectionOf(plugin, statuses, store);
+    const held = new Map<PackageStatus['ref'], 'pinned' | 'skipped'>();
+    for (const { ref } of skipped) held.set(ref, 'skipped');
+    for (const { ref } of pinnedBlocked) held.set(ref, 'pinned');
+    return {
+      state: 'loaded',
+      statuses: statuses.map((status) => {
+        const reason = held.get(status.ref);
+        return reason && status.updateStatus === 'outdated' ? { ...status, held: reason } : status;
+      }),
+    };
   } catch (err) {
     if (err instanceof ProbeTimeoutError) {
       // No backend message to relay: the time limit is the whole story.

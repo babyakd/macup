@@ -897,7 +897,12 @@ export class DashboardSession {
     switch (request.verb) {
       case 'update': {
         // The marked rows' own refs, from the listing that drew them.
-        const keys = new Set(request.rows.filter((r) => r.state === 'outdated').map((r) => r.key));
+        // Keep explicitly selected held rows so the planner can report why it skips them.
+        const keys = new Set(
+          request.rows
+            .filter((r) => r.state === 'outdated' || r.state === 'pinned' || r.state === 'skipped')
+            .map((r) => r.key),
+        );
         const refs = new Map<string, PackageRef[]>();
         for (const { manifest } of this.plugins()) {
           const id = manifest.id;

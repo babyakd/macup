@@ -22,7 +22,7 @@ import { kindForConfigKey } from '../plugins/subtype-table';
 import type { PackageKind, PackageStatus, Plugin, SubtypeEntry } from '../plugins/types';
 import { GLYPHS, type Role } from '../ui/theme';
 import { clipToWidth, visualWidth } from '../ui/width';
-import { type BackendCheck, CHECKING } from './checks';
+import { type BackendCheck, CHECKING, type CheckedPackage } from './checks';
 import { COLUMN_GAP, spaces } from './layout';
 import { ALL_TAB } from './tabs';
 
@@ -82,6 +82,8 @@ export type RowState =
   | 'checking'
   | 'current'
   | 'outdated'
+  | 'pinned'
+  | 'skipped'
   | 'uncheckable'
   | 'not-installed'
   | 'unavailable'
@@ -95,6 +97,8 @@ export const STATES: Readonly<
   checking: [GLYPHS.activity, 'Checking', 'muted'],
   current: [GLYPHS.success, 'Current', 'good'],
   outdated: [GLYPHS.down, 'Outdated', 'accent'],
+  pinned: [GLYPHS.bullet, 'Pinned', 'muted'],
+  skipped: [GLYPHS.bullet, 'Skipped', 'muted'],
   uncheckable: [GLYPHS.question, 'Uncheckable', 'muted'],
   'not-installed': [GLYPHS.bullet, 'Not installed', 'muted'],
   unavailable: [GLYPHS.warning, 'Unavailable', 'warning'],
@@ -135,7 +139,7 @@ const STATUS_STATE: Readonly<Record<PackageStatus['updateStatus'], RowState>> = 
 
 // An update on offer is outdated even with nothing of it installed yet, as a
 // softwareupdate label is: the backend's update status wins over `installed`.
-function fromStatus(base: Omit<Row, 'state'>, status: PackageStatus | undefined): Row {
+function fromStatus(base: Omit<Row, 'state'>, status: CheckedPackage | undefined): Row {
   if (status === undefined) return { ...base, state: 'not-installed' };
   if (!status.installed && status.updateStatus !== 'outdated') {
     return { ...base, state: 'not-installed' };
@@ -144,7 +148,7 @@ function fromStatus(base: Omit<Row, 'state'>, status: PackageStatus | undefined)
     ...base,
     ...(status.installedVersion === undefined ? {} : { installed: status.installedVersion }),
     ...(status.latestVersion === undefined ? {} : { latest: status.latestVersion }),
-    state: STATUS_STATE[status.updateStatus],
+    state: status.held ?? STATUS_STATE[status.updateStatus],
   };
 }
 
