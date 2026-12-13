@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsx scripts/generate-reference.ts && next build",
-    "dev": "tsx scripts/generate-reference.ts && next dev",
+    "dev": "pnpm --filter macup build && tsx scripts/generate-reference.ts && next dev",
     "start": "next start",
     "test:visual": "playwright test",
     "typecheck": "fumadocs-mdx && next typegen && tsc --noEmit",

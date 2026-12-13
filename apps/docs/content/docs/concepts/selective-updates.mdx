@@ -30,7 +30,7 @@ Explicit names override both the tracked default and `--all`. Pins and skips
 still apply in every case: a skipped or pin-blocked package is removed even if
 you name it explicitly.
 
-The composite [`all`](/docs/reference/all) plugin tracks nothing, so it has no
+The composite [`all`](/docs/reference/plugins/all) plugin tracks nothing, so it has no
 tracked filter to apply. `macup all update` stays system-wide and updates every
 manager.
 
@@ -90,7 +90,7 @@ skip:
 
 By default a `brew` pin or skip covers both formulas and casks. Add `--cask`,
 `--formula`, or `--subtype=<id>` to scope it to one subtype. A subtype pin wins
-over the flat pin for the same name. The [`all`](/docs/reference/all) plugin
+over the flat pin for the same name. The [`all`](/docs/reference/plugins/all) plugin
 tracks nothing and has no `pin`/`skip` subcommands.
 
 To leave a whole plugin out of `macup all install`, `macup all update`,

@@ -55,7 +55,7 @@ test('plugins overview (dark)', async ({ page }) => {
 
 test('brew reference (dark)', async ({ page }) => {
   await forceDark(page);
-  await page.goto('/docs/reference/brew');
+  await page.goto('/docs/reference/plugins/brew');
   await settle(page);
   await expect(page).toHaveScreenshot('reference-brew-dark.png', { fullPage: true });
 });

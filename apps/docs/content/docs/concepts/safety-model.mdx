@@ -38,7 +38,7 @@ Each line prints as `[dry-run] <cmd>`. Use it to read exactly what an upgrade wi
 
 ## Confirmation guards bulk runs
 
-The composite [`all`](/docs/reference/all) plugin asks before a system-wide `install` or `update` when stdout is a TTY. See [safe updates](/docs/guides/safe-updates#confirm-bulk-operations) for the prompt. Single-manager runs such as `macup brew update` are not gated: their scope is narrow and named. Reach for `--dry-run` first when you want a look at one manager before it runs.
+The composite [`all`](/docs/reference/plugins/all) plugin asks before a system-wide `install` or `update` when stdout is a TTY. See [safe updates](/docs/guides/safe-updates#confirm-bulk-operations) for the prompt. Single-manager runs such as `macup brew update` are not gated: their scope is narrow and named. Reach for `--dry-run` first when you want a look at one manager before it runs.
 
 ## Root only for a declared operation
 
