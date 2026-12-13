@@ -85,9 +85,13 @@ describe('pluginSurface — which verbs a manifest admits', () => {
     expect(by.unskip).toBe('configKeys');
   });
 
-  it("renders list's description from the display name", () => {
-    const list = pluginSurface(mkManifest()).verbs.find((v) => v.name === 'list');
-    expect(list?.description).toBe('List packages tracked by Widget.');
+  it("renders info's description from the display name", () => {
+    const manifest = mkManifest();
+    const info = pluginSurface({
+      ...manifest,
+      capabilities: { ...manifest.capabilities, info: true },
+    }).verbs.find((v) => v.name === 'info');
+    expect(info?.description).toBe('Show what Widget says about one package.');
   });
 });
 
@@ -143,10 +147,7 @@ describe('pluginSurface — args and flags', () => {
 
   it("projects each shortcut's copy from the verb's Subtype default (#437)", () => {
     const copy = {
-      first: [
-        'Operate on alpha (the default — explicit form for symmetry with the other shortcuts).',
-        'Operate on beta instead of the default.',
-      ],
+      first: ['Operate on alpha. This is the default.', 'Operate on beta instead of the default.'],
       every: [
         'Operate on alpha only. With no subtype flag, the verb acts on every subtype.',
         'Operate on beta only. With no subtype flag, the verb acts on every subtype.',

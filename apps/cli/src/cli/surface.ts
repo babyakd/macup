@@ -61,14 +61,14 @@ export const GLOBAL_FLAGS: readonly GlobalFlag[] = [
     alias: 'V',
     description: 'Reserved for extra detail',
     help: 'Reserved for extra detail (same as default today)',
-    docs: 'Reserved for extra detail. Today the output is the same as the default.',
+    docs: 'Accepted for future use. It has no effect yet.',
   },
   {
     name: 'debug',
     alias: 'D',
     description: 'Trace every shell call to stderr',
     help: 'Trace every shell call to stderr (dev mode)',
-    docs: 'Full raw trace of every shell call, routed to stderr.',
+    docs: 'Print a full trace of every shell call to stderr.',
   },
   {
     name: 'applist',
@@ -81,7 +81,7 @@ export const GLOBAL_FLAGS: readonly GlobalFlag[] = [
     name: 'log',
     description: 'Append a subprocess log to a file',
     help: 'Append a subprocess log to a file (JSON lines)',
-    docs: 'Append a record per subprocess to this file, as JSON lines: the command, its exit code, how long it took, and its output. A side channel — terminal output is unchanged.',
+    docs: 'Append a record per subprocess to this file, as JSON lines: the command, its exit code, how long it took, and its output. The terminal output does not change.',
     path: { hint: 'logfile' },
   },
   {
@@ -119,7 +119,8 @@ export const LOGO_SCALE_POSITIONAL: ArgDef = {
  */
 const NOTIFY_ARG = {
   type: 'boolean',
-  description: 'Send one macOS notification with the totals when the run ends.',
+  description:
+    'Send one macOS notification with the totals when the run ends. A dry run sends none.',
 } as const;
 
 /** `macup outdated`'s args, read by its command factory and the reference. */
@@ -147,7 +148,7 @@ export const DIFF_ARGS = {
 export const CHECK_ARGS = {
   quiet: {
     type: 'boolean',
-    description: 'Print nothing; communicate through the exit code only.',
+    description: 'Print nothing. The exit code is the only answer.',
   },
 } as const;
 
@@ -241,7 +242,8 @@ export const SCHEDULE_ARGS = {
   },
   update: {
     type: 'boolean',
-    description: 'With install: the job runs `macup all update --yes` instead of `macup outdated`.',
+    description:
+      'With install: the job runs `macup all update --yes --notify` instead of `macup outdated --notify`.',
   },
   'dry-run': {
     type: 'boolean',
@@ -435,7 +437,8 @@ export const BUNDLE_VERBS: readonly BundleVerb[] = [
       track: {
         type: 'boolean',
         default: true,
-        description: 'Adopt the bundle under bundles: in the applist. --no-track only installs.',
+        description:
+          'Install the packages only, and do not add the bundle to `bundles` in the applist.',
       },
       refresh: BUNDLE_REFRESH_ARG,
       'dry-run': BUNDLE_DRY_RUN_ARG,
@@ -559,8 +562,12 @@ export const DISABLED_PLUGIN_LOOKUP: NameLookup = {
 
 // The ids are checked by the verb, not by citty, so a missing one is refused
 // with the valid ids named, and `--names` runs with none.
-const pluginsVerbArgs = (action: string): ArgsDef => ({
-  ids: { type: 'positional', required: false, description: `The plugin ids to ${action}.` },
+const pluginsVerbArgs = (turn: 'on' | 'off'): ArgsDef => ({
+  ids: {
+    type: 'positional',
+    required: false,
+    description: `One or more plugin ids to turn ${turn}.`,
+  },
   'dry-run': {
     type: 'boolean',
     description: 'Print the edit to the applist, and write nothing.',
@@ -581,8 +588,8 @@ const PLUGINS_NAMES_ARG = {
 export const PLUGINS_VERBS: readonly PluginsVerb[] = [
   {
     name: 'disable',
-    description: 'Turn plugins off on every surface, by listing them in plugins.disabled',
-    args: pluginsVerbArgs('disable'),
+    description: 'Turn plugins off, by listing them in plugins.disabled',
+    args: pluginsVerbArgs('off'),
     hidden: { names: PLUGINS_NAMES_ARG },
     names: ENABLED_PLUGIN_LOOKUP,
     repeatNames: true,
@@ -590,7 +597,7 @@ export const PLUGINS_VERBS: readonly PluginsVerb[] = [
   {
     name: 'enable',
     description: 'Turn disabled plugins back on, by taking them out of plugins.disabled',
-    args: pluginsVerbArgs('enable'),
+    args: pluginsVerbArgs('on'),
     hidden: { names: PLUGINS_NAMES_ARG },
     names: DISABLED_PLUGIN_LOOKUP,
     repeatNames: true,
@@ -633,7 +640,7 @@ export const TOP_LEVEL_COMMANDS: readonly TopLevelCommand[] = [
   {
     name: 'doctor',
     description:
-      'Run a self-diagnostic report on environment, config, plugin probes, data integrity, bundles and shell integration',
+      'Check the environment, applist, plugins, data integrity, bundles, shell integration and cache',
     args: DOCTOR_ARGS,
   },
   {
@@ -641,10 +648,13 @@ export const TOP_LEVEL_COMMANDS: readonly TopLevelCommand[] = [
     description: 'Update macup itself through the package manager that installed it',
     args: SELF_UPDATE_ARGS,
   },
-  { name: 'config', description: 'Show config path, schema, and pin/skip counts' },
+  {
+    name: 'config',
+    description: 'Show the applist path, whether it is valid, and its pin and skip counts',
+  },
   {
     name: 'plugins',
-    description: 'List built-in plugins and their availability, or disable and enable them',
+    description: 'List the built-in plugins and whether each is available, or turn them off and on',
     argHint: '[disable|enable]',
     verbs: PLUGINS_VERBS,
   },
@@ -652,7 +662,8 @@ export const TOP_LEVEL_COMMANDS: readonly TopLevelCommand[] = [
   { name: 'restore', description: 'Pick a backup and restore the applist from it' },
   {
     name: 'undo',
-    description: 'Revert the applist to the most recent backup (diff first)',
+    description:
+      'Put the applist back to its last backup, or with --run, put back the packages of the last update run',
     args: UNDO_ARGS,
   },
   {
@@ -822,7 +833,7 @@ const VERBS: readonly VerbSpec[] = [
     name: 'list',
     admittedBy: 'capability',
     subtypeDefault: 'every',
-    description: (m) => `List packages tracked by ${m.displayName}.`,
+    description: () => 'List packages and their versions.',
     args: {
       'only-outdated': {
         type: 'boolean',
@@ -834,7 +845,8 @@ const VERBS: readonly VerbSpec[] = [
       },
       json: {
         type: 'boolean',
-        description: 'Output as JSON: PackageStatus[], or { error, packages } if a query fails.',
+        description:
+          'Print JSON: an array of packages, or `{ error, packages }` when a query fails.',
       },
     },
   },
@@ -842,7 +854,7 @@ const VERBS: readonly VerbSpec[] = [
     name: 'install',
     admittedBy: 'capability',
     subtypeDefault: 'first',
-    description: () => 'Install packages via the plugin.',
+    description: () => 'Install packages.',
     args: {
       'dry-run': {
         type: 'boolean',
@@ -851,7 +863,7 @@ const VERBS: readonly VerbSpec[] = [
       packages: {
         type: 'positional',
         required: false,
-        description: 'Packages to install (empty = install all tracked).',
+        description: 'The packages to install. Name none to install every tracked package.',
       },
       json: {
         type: 'boolean',
@@ -868,7 +880,7 @@ const VERBS: readonly VerbSpec[] = [
     name: 'update',
     admittedBy: 'capability',
     subtypeDefault: 'first',
-    description: () => 'Upgrade outdated packages to latest.',
+    description: () => 'Upgrade outdated packages to their latest version.',
     args: {
       'dry-run': {
         type: 'boolean',
@@ -904,7 +916,7 @@ const VERBS: readonly VerbSpec[] = [
     name: 'track',
     admittedBy: 'capability',
     subtypeDefault: 'first',
-    description: () => 'Track packages in the applist (config-only).',
+    description: () => 'Add packages to the applist, without installing them.',
     args: {
       packages: {
         type: 'positional',
@@ -917,7 +929,7 @@ const VERBS: readonly VerbSpec[] = [
     name: 'untrack',
     admittedBy: 'capability',
     subtypeDefault: 'first',
-    description: () => 'Untrack packages from the applist (config-only).',
+    description: () => 'Remove packages from the applist, without uninstalling them.',
     args: {
       packages: {
         type: 'positional',
@@ -949,7 +961,7 @@ const VERBS: readonly VerbSpec[] = [
     name: 'skip',
     admittedBy: 'configKeys',
     subtypeDefault: 'flat',
-    description: () => 'Skip packages from future updates.',
+    description: () => 'Leave packages out of future updates.',
     args: {
       packages: { type: 'positional', required: true, description: 'Package name(s).' },
     },
@@ -974,7 +986,7 @@ const VERBS: readonly VerbSpec[] = [
       name: { type: 'positional', required: true, description: 'Package name.' },
       json: {
         type: 'boolean',
-        description: 'Output as JSON: { name, command, lines }.',
+        description: 'Print JSON: `{ name, command, lines }`.',
       },
     },
   },
@@ -1044,7 +1056,7 @@ function shortcutCopy(id: string, isDefault: boolean, subtypeDefault: SubtypeDef
   switch (subtypeDefault) {
     case 'first':
       return isDefault
-        ? `Operate on ${id} (the default — explicit form for symmetry with the other shortcuts).`
+        ? `Operate on ${id}. This is the default.`
         : `Operate on ${id} instead of the default.`;
     case 'every':
       return `Operate on ${id} only. With no subtype flag, the verb acts on every subtype.`;
