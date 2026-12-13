@@ -595,6 +595,10 @@ export function reportRows(table: ReportTable, opts: RenderOptions = {}): Report
       const gap = ' '.repeat(wordPad - style.word.length);
       if (pin !== '') row += `${gap}${muted(`  ${pin}`)}`;
     }
+    if (p.outcome === 'unavailable') {
+      const plugin = table.plugins.find((entry) => entry.pluginId === p.pluginId);
+      if (plugin?.status === 'unavailable') row += `: ${plugin.reason}`;
+    }
     line(row);
     if (p.detail) {
       for (const text of p.detail.split('\n')) {

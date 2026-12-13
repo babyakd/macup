@@ -76,6 +76,8 @@ export interface RunScope {
    * packages report as `disabled` and nothing probes it.
    */
   readonly disabled?: readonly Plugin[];
+  /** Plugins filtered out of the registry and their missing commands. */
+  readonly missing?: ReadonlyMap<Plugin, string>;
 }
 
 /** How a run behaves, whatever it acts on. */
@@ -234,6 +236,22 @@ async function planRun(
   }
   for (const plugin of scope.disabled ?? []) {
     if (mutateFor(verb, plugin)) planned.push(await disabledPlan(plugin, scope, openStore));
+  }
+
+  for (const [plugin, reason] of scope.missing ?? []) {
+    if (skipAll.has(plugin.manifest.id) || !mutateFor(verb, plugin)) continue;
+    // Without a listing, even update can only name the tracked packages.
+    const { refs } = await planInstall(plugin, openStore, {});
+    if (refs.length === 0) continue;
+    planned.push({
+      plugin,
+      status: 'unavailable',
+      reason,
+      refs,
+      before: [],
+      withheld: NOTHING_WITHHELD,
+      unmatched: [],
+    });
   }
 
   const open = verb === 'update' ? await openAppsOf(planned, env) : [];

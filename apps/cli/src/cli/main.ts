@@ -171,25 +171,27 @@ async function start(
     // Subcommand help (`macup brew --help`) flows through to citty below.
   }
 
-  const root = buildCommandTree(deps);
-
   // Startup: warn for plugins that can't load (missing binaries on the
   // supported OS). Skipped silently for plugins whose `supportedOS` doesn't
   // include this platform — those just don't appear in `deps.registry`.
   // A disabled plugin is off, not missing, so its binary is not warned about
   // (ADR 0099).
+  const missing = new Map<Plugin, string>();
   const disabled = new Set((deps.disabled ?? []).map((p) => p.manifest.id));
   for (const plugin of BUILTIN_PLUGINS) {
     const { id, requires, supportedOS } = plugin.manifest;
     if (!supportedOS.includes(process.platform as NodeJS.Platform)) continue;
     if (disabled.has(id)) continue;
-    for (const bin of requires) {
-      if (!deps.exec.onPath(bin)) {
-        console.warn(logui.warning(`Plugin "${id}" unavailable: \`${bin}\` not found on PATH.`));
-      }
+    const absent = requires.filter((bin) => !deps.exec.onPath(bin));
+    if (absent.length && !deps.registry.some((p) => p.manifest.id === id)) {
+      missing.set(plugin, `${absent.join(', ')} not found on PATH`);
+    }
+    for (const bin of absent) {
+      console.warn(logui.warning(`Plugin "${id}" unavailable: \`${bin}\` not found on PATH.`));
     }
   }
 
+  const root = buildCommandTree(deps, missing);
   // The boundary reaches the ROOT too, not just the subcommand tree: the
   // dashboard opens from the root's own run() and calls deps.getStore(), so a
   // fatal condition there (a named applist that isn't on disk, #17) would
@@ -199,7 +201,7 @@ async function start(
   return dispatch(withErrorBoundary(root), args.slice(2));
 }
 
-function buildCommandTree(deps: CliDeps): CommandDef {
+function buildCommandTree(deps: CliDeps, missing: ReadonlyMap<Plugin, string>): CommandDef {
   const pluginSubCommands: Record<string, ReturnType<typeof commandsFromManifest>> = {};
   for (const plugin of deps.registry) {
     pluginSubCommands[plugin.manifest.id] = commandsFromManifest(plugin, {
@@ -234,6 +236,7 @@ function buildCommandTree(deps: CliDeps): CommandDef {
       recordRun: deps.recordRun,
     },
     deps.disabled,
+    missing,
   );
 
   // Only the tree citty dispatches gets the boundary. The dashboard runs the

@@ -197,6 +197,7 @@ interface CompositeFlags {
 async function runCompositeMutation(
   constituents: readonly Plugin[],
   disabled: readonly Plugin[],
+  missing: ReadonlyMap<Plugin, string>,
   deps: CommandDeps,
   mode: MutationMode,
   flags: CompositeFlags,
@@ -208,7 +209,7 @@ async function runCompositeMutation(
   // `all install` installs each constituent's whole tracked set.
   const plan = await (mode === 'update' ? planUpdateRun : planInstallRun)(
     constituents,
-    { composite: true, showAll: mode === 'update', disabled },
+    { composite: true, showAll: mode === 'update', disabled, missing },
     { dryRun, defer: flags.defer, healthCheck: false },
     planEnv(deps),
   );
@@ -270,6 +271,7 @@ export function buildCompositeCommand(
   constituents: readonly Plugin[],
   deps: CommandDeps,
   disabled: readonly Plugin[] = [],
+  missing: ReadonlyMap<Plugin, string> = new Map(),
 ): CommandDef {
   const { manifest } = COMPOSITE_DECLARATION;
   const surface = pluginSurface(manifest);
@@ -338,7 +340,7 @@ export function buildCompositeCommand(
   const install = defineCommand({
     ...define('install'),
     async run({ args }) {
-      await runCompositeMutation(constituents, disabled, deps, 'install', {
+      await runCompositeMutation(constituents, disabled, missing, deps, 'install', {
         dryRun: Boolean(args['dry-run']),
         defer: true,
         yes: Boolean(args.yes),
@@ -350,7 +352,7 @@ export function buildCompositeCommand(
   const update = defineCommand({
     ...define('update'),
     async run({ args }) {
-      await runCompositeMutation(constituents, disabled, deps, 'update', {
+      await runCompositeMutation(constituents, disabled, missing, deps, 'update', {
         dryRun: Boolean(args['dry-run']),
         defer: args.defer !== false,
         yes: Boolean(args.yes),

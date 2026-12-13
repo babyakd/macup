@@ -28,6 +28,7 @@ import type {
 import { captureConsole } from '../../fixtures/fake-plugin';
 import { underJson } from '../../fixtures/json-output';
 import { commandsRun, lsappinfo, queuedRunner } from '../../fixtures/open-apps';
+import { runMain } from '../../fixtures/run-main';
 import { fakeTerminal, fakeTerminalEach } from '../../fixtures/terminal';
 
 let workDir: string;
@@ -797,5 +798,34 @@ describe('all update --no-defer and --yes (#254)', () => {
     expect(mutatedNames('update', brew)).toEqual(['git', 'iterm2']);
     expect(ask.confirm).toHaveBeenCalledTimes(row.quit ? 1 : 0);
     expect(commandsRun(run).includes('osascript -e quit app "iTerm"')).toBe(row.quit);
+  });
+});
+
+describe.each(['install', 'update'])('all %s with go missing from PATH', (verb) => {
+  const name = 'golang.org/x/tools/cmd/stringer';
+
+  async function run(...flags: string[]) {
+    await writeFile(applistPath, `go:\n  - ${name}\n`);
+    return runMain(['--applist', applistPath, 'all', verb, ...flags], {
+      env: { MACUP_CONFIG: workDir },
+      registry: [],
+      onPath: [],
+      fixtures: [],
+    });
+  }
+
+  it.each([true, false])('counts only tracked packages (dry run: %s)', async (dryRun) => {
+    const { code, stdout } = await run('--json', ...(dryRun ? ['--dry-run'] : []));
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout)).toMatchObject({
+      plugins: [{ pluginId: 'go', status: 'unavailable', reason: expect.stringContaining('PATH') }],
+      packages: [{ pluginId: 'go', ref: { name }, outcome: 'unavailable' }],
+      summary: { unavailable: 1 },
+    });
+  });
+
+  it('names the package and missing command together', async () => {
+    const { stdout } = await run();
+    expect(stdout).toMatch(/go\s+golang.org\/x\/tools\/cmd\/stringer\s+unavailable: .*go.*PATH/);
   });
 });
