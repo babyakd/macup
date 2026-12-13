@@ -66,4 +66,4 @@ The owner split the variable from the step, so `HOMEBREW_NO_AUTOREMOVE=1` ships 
 release (#319) and the step follows in #726. Until the step ships, a brew uninstall leaves its
 unneeded formulae in place. That breaks no rule: ADR 0039 needs the confirmation to list every
 package macup removes, and macup removes nothing it did not list. The `--debug` trace prints the
-environment a command runs under, so the variable shows on each uninstall line.
+variables macup sets for a command, so the variable shows on each uninstall line.

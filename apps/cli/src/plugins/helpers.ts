@@ -71,13 +71,17 @@ export function filterOutdated(
 /** One command as the helpers run it: the program, then its arguments. */
 export type Argv = readonly [cmd: string, args: readonly string[]];
 
-/** How {@link mutateRefs} runs each ref's command, beyond its argv. */
+/**
+ * The plugin's own rules for running each ref's command, beyond its argv.
+ * `MutateOptions` is what the caller asked for, and this is what the backend
+ * needs, so the two stay apart.
+ */
 export interface MutateRun {
   /** Extra environment every command takes, as `ExecRunOptions.env` does. */
   readonly env?: Readonly<Record<string, string>>;
   /**
    * Names a failure the backend refused by its own rule, which marks that
-   * ref's failure `refused` (ADR 0082). For an uninstall.
+   * ref's failure `refused` (ADR 0082). An uninstall passes it.
    */
   readonly refused?: (result: ExecResult) => boolean;
 }

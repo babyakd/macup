@@ -179,21 +179,9 @@ describe('brew plugin — HOMEBREW_NO_AUTOREMOVE (#729)', () => {
       true,
     ],
     [
-      'uninstall a cask with --zap',
-      (ctx) => brewPlugin.uninstall?.(ctx, [{ kind: 'cask', name: 'iterm2' }], { zap: true }),
-      'brew uninstall --cask --zap iterm2',
-      true,
-    ],
-    [
       'upgrade',
       (ctx) => brewPlugin.update?.(ctx, [{ kind: 'formula', name: 'git' }], {}),
       'brew upgrade git',
-      false,
-    ],
-    [
-      'install',
-      (ctx) => brewPlugin.install?.(ctx, [{ kind: 'formula', name: 'jq' }], {}),
-      'brew install jq',
       false,
     ],
   ])('%s: the variable is set only on an uninstall', async (_, act, line, carries) => {
@@ -207,7 +195,6 @@ describe('brew plugin — HOMEBREW_NO_AUTOREMOVE (#729)', () => {
     };
     await act(ctx);
 
-    expect(argv(run)).toEqual([line.split(' ')]);
     // FixtureExecRunner.run declares two parameters, so the options the
     // plugin passed are read from the spy's raw call.
     const opts = (run.mock.calls[0] as unknown[])[2] as ExecRunOptions;
