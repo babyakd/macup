@@ -1,89 +1,186 @@
 ---
 title: Packages
-description: Update, install, track, filter and search packages in the dashboard.
+description: Update, install, track, search, rescan, pin, uninstall and filter packages in the Dashboard.
 ---
 
 # Packages
 
 Every verb acts on the marked rows, or on the row at the cursor when nothing
-is marked. `space` marks a row, and the Display row counts the marks, such as
-`✕ 2 selected`. One verb runs at a time. While it runs, the table moves its
-cursor to the package being changed, and the plugin's output streams into the
-[run window](/docs/dashboard/windows). The buttons in the Actions row run the
-same verbs as their keys.
+is marked. `space` marks a row and moves the cursor to the next one, and the
+Display card counts the marks, such as `✕ 2 selected`. One verb runs at a
+time. While it runs, the table moves its cursor to the package being changed,
+and the plugin's output streams into the
+[run window](/docs/dashboard/windows#the-run-window). The buttons in the
+Actions row run the same verbs as their keys.
+[What the Dashboard changes](/docs/dashboard#what-the-dashboard-changes) lists
+which verbs ask first.
 
-## The Actions menu
+## Update one package
 
-Press `enter` on a package table to open the Actions menu. Each entry says how
-many rows it changes, and an entry that would change none is left out.
+An outdated row shows `↓ Outdated`, and its installed version ends with a `→`.
+Put the cursor on it and press `alt+u`, or the Update button. One package
+updates at once, with no question. A double click on the row does the same.
 
-![The Actions menu open over two marked formulas, with the entries Update 2 packages, Untrack 2 packages and Uninstall 2 packages](/dashboard/actions.png)
+To update several packages together, mark them with `space`, then press
+`alt+u`. With two or more outdated rows marked, it asks first, in a dialog
+that lists each package with its plugin and versions.
 
-- **Install**, **Update**, **Track** and **Untrack** do what their keys do:
-  `alt+i`, `alt+u` and `alt+t`.
-- **Reinstall** removes a package and installs it again. It is offered only
-  for a package that is current.
-- **Uninstall** removes a package from the machine. It always asks first, and
-  the dialog opens with Cancel in focus. It leaves the applist as it is, so a
-  tracked package stays tracked and a later Install puts it back.
-- **Show the info** shows what the plugin says about the package, as `alt+I`
-  does. The menu lists it for one row only.
+A pinned package updates no higher than its pin, and a skipped package does
+not update. The run window says which packages it held back. A cask or App
+Store app that is open waits for the next run, and the run window says so too.
 
-Reinstall and Uninstall are for plugins that can uninstall. For any other
-plugin they are faint and take no key or click. The command line has neither
-verb.
+## Update everything
 
-## Update
+`alt+U`, or the Update all button, asks first, in a dialog that lists the
+packages, then updates them. The button shows a count, such as
+`Update all 5`. With nothing to update, the activity line says that every
+tracked package is current.
 
-`alt+u`, or the Update button, updates the marked rows. With two or more
-outdated rows marked, it asks first, in a dialog that lists them with their
-plugin and versions. `alt+U`, or the Update all button, asks first, then
-updates everything on the tab. The run shows in the
-[run window](/docs/dashboard/windows).
+What Update all updates depends on the tab:
 
-## Track what you already have
+- On a plugin's tab, it updates each tracked package that has an update. On
+  the Xcode and System tabs, which track nothing, it installs every update
+  they list.
+- On the `ALL` tab, it runs `macup all update`. That updates every outdated
+  package of each plugin, tracked or not, so the run can update more
+  packages than the dialog lists. It leaves out each plugin set to Not in all
+  in [Settings](/docs/dashboard/settings), and the run window names each one.
+
+On every tab, pins and skips hold, as for a single update.
+
+## Install
+
+A tracked package that is not on this Mac shows `• Not installed`. Press
+`alt+i`, or choose Install in the [Actions menu](#the-actions-menu), to install
+it. A double click on the row installs it too. Install runs at once. A package
+tab has no Install button.
+
+Install acts only on tracked packages. To install a package you do not track
+yet, track it first, with [Search and track](#search-and-track), then install
+it.
+
+## Track and untrack
 
 Press `alt+a` on the `ALL` tab or on a plugin's tab, or click All installed
-in the Display row, to see everything the plugin has installed, tracked or
-not. A bullet marks the rows the applist
-tracks, as `macup <plugin> list --all` marks them. Press `alt+a` again to go
-back to the tracked packages. Xcode and System track nothing, so their tabs do
-not offer `alt+a` or `alt+t`.
+in the Display card, to see everything the plugin has installed, tracked or
+not. A bullet marks the rows the applist tracks, as
+`macup <plugin> list --all` marks them. Press `alt+a` again to go back to the
+tracked packages. Xcode and System track nothing, so their tabs do not offer
+`alt+a` or `alt+t`.
 
-Mark untracked rows with `space` and press `alt+t`, or the Track button, to track them in
-`applist.yaml`, each under the key for its kind, such as Homebrew's formulas
-or casks. Mark tracked rows and press `alt+t` to untrack them: the activity line
-asks first, and `y` confirms. Untracking never uninstalls anything. A mark
-that holds both tracked and untracked rows changes nothing, and the activity
-line says to mark only one kind.
+Mark untracked rows with `space` and press `alt+t`, or the Track button, to
+track them in `applist.yaml`, each under the key for its kind, such as
+Homebrew's formulas or casks. Mark tracked rows and press `alt+t`, or the
+Untrack button, to untrack them. The activity line asks first, and `y`
+confirms. Any other key cancels it. A mark that holds both tracked and
+untracked rows changes nothing, and the activity line says to mark only one
+kind.
 
-To find everything new at once, press the Rescan button in the Actions row.
-The Refresh button in the top bar, or `alt+R`, offers the same as
-**Rescan for new packages**. Each plugin that tracks
-packages is scanned as `macup init` scans it, with a spinner on its row, then
-the row lists what it found that the applist does not track yet, by key. A
-plugin whose scan fails says why. `space` accepts or rejects a plugin's whole
-list, and `enter` tracks the lists you accepted, adding to the applist and
-removing nothing. **Check for updates** in the same menu checks every plugin
-again, as `alt+r` does. While an update or a check runs, the button and the
-menu wait for it. To rerun the whole first-run wizard, run `macup setup`.
-
-## Filter the table
-
-Type a part of a package name to narrow the table to the rows that match, in
-either view. Nothing opens the filter first: the first key you type starts it.
-The filter shows in the Display row as `✕ Filter: <text>`, the arrow keys
-still move through the rows, `backspace` takes a character off, and `esc` or a
-click on its `✕` clears it. On the bundles
-tab, typing narrows the bundle table by bundle name the same way.
+Tracking never installs anything, and untracking never uninstalls anything.
 
 ## Search and track
 
 Press `alt+s` to open the search overlay. On the `ALL` tab, or on a plugin with
 subtypes such as Homebrew's formulas and casks, it first asks where to search.
-Type a name and press Enter, and the results replace the table, each name
+Type a name and press `enter`, and the results replace the table, each name
 with its description beside it, or `Tracked` when the applist already tracks
-it. A tab with nothing to search, such as Xcode, says so on the activity
-line. Mark results with `space` and press Enter to track them in
-`applist.yaml`, or press Enter on one result to track only that one. This edits the manifest only. It does
-not install anything. Escape closes the overlay at any step.
+it. `alt+I` shows what the plugin says about the highlighted result.
+
+Mark results with `space` and press `enter` to track them in `applist.yaml`,
+or press `enter` on one result to track only that one. This edits the applist
+only, and installs nothing. To install what you tracked, see
+[Install](#install).
+
+A tab with nothing to search, such as Xcode, says so on the activity line.
+A search that cannot run shows a Search failed card, which says why. `esc`
+closes the overlay at any step.
+
+## Rescan for new packages
+
+Press the Rescan button in the Actions row to find what you have installed
+that the applist does not track yet. The Refresh button in the top bar, or
+`alt+R`, opens a menu with the same entry, Rescan for new packages.
+
+The rescan window scans each plugin that tracks packages, as `macup init`
+scans it, with a spinner on its row. Each row then lists what its plugin found
+that the applist does not track yet, by applist key, such as
+`2 packages in brew.casks`. A plugin whose scan fails says why.
+
+Every list starts accepted, so a bare `enter` tracks everything the rescan
+found. `space` rejects the list at the cursor, or accepts it again, and
+`enter` tracks every list still accepted. `enter` waits until every scan ends.
+The rescan adds to the applist and removes nothing. `esc` or `q` closes the
+window and writes nothing.
+
+The Refresh menu's other entry, Check for updates, checks every plugin again,
+as `alt+r` does. While a verb or a check runs, the Rescan button and the
+menu wait for it. To rerun the whole first-run wizard, run `macup setup`.
+
+## Pin or skip a package
+
+The Dashboard shows pins but does not set them, and it cannot skip a package.
+Use the command line:
+
+```bash
+# Hold typescript at 5.3.3 or lower
+macup npm pin typescript 5.3.3
+
+# Leave git out of every update
+macup brew skip git
+```
+
+`macup <plugin> unpin <name>` and `macup <plugin> unskip <name>` undo them.
+The Dashboard reads the applist as it opens, so the Pin column shows a new pin
+the next time you open it. Update and Update all then hold the package back.
+See [Selective updates](/docs/concepts/selective-updates) for how pins and
+skips work.
+
+## Uninstall and reinstall
+
+Uninstall and Reinstall are in the [Actions menu](#the-actions-menu) only.
+The command line has neither verb.
+
+Uninstall removes a package from the Mac. It always asks first, in a dialog
+that lists the packages and opens with Cancel in focus. It leaves the applist
+as it is, so a tracked package stays tracked, and a later Install puts it
+back.
+
+Reinstall removes a package and installs it again, at once. It is offered
+only for a package that is current.
+
+Both work only for a plugin that can uninstall. For any other plugin they are
+faint and take no key or click.
+
+## Filter the table
+
+Type a part of a package name to narrow the table to the rows that match, in
+either view. Nothing opens the filter first: the first key you type starts it.
+The filter shows in the Display card as `✕ Filter: <text>`, the arrow keys
+still move through the rows, `backspace` takes a character off, and `esc` or a
+click on its `✕` clears it. On the `BUNDLES` tab, typing narrows the bundle
+table by bundle name the same way.
+
+## The Actions menu
+
+Press `enter` on a package table to open the Actions menu for the marked rows,
+or for the row at the cursor. Each entry says how many rows it changes, and an
+entry that would change none is left out. `↑↓` move the highlight, `enter`
+runs the highlighted entry, and `esc` closes the menu.
+
+![The Actions menu open over two marked formulas, with the entries Update 2 packages, Untrack 2 packages and Uninstall 2 packages](/dashboard/actions.png)
+
+Inside the menu, each entry has a key of its own:
+
+| Entry         | Key | What it does                                                        |
+| ------------- | --- | ------------------------------------------------------------------- |
+| Update        | `u` | Updates the outdated rows, as `alt+u` does                          |
+| Install       | `i` | Installs the rows that are not installed, as `alt+i` does           |
+| Reinstall     | `r` | Removes the current rows and installs them again                    |
+| Track         | `t` | Tracks the untracked rows                                           |
+| Untrack       | `x` | Untracks the tracked rows, after the activity line asks             |
+| Show the info | `I` | Shows what the plugin says about the package, as `alt+I` does       |
+| Uninstall     | `d` | Removes the installed rows from the Mac, after a dialog asks        |
+
+Show the info is listed for one row only. Uninstall's entry ends with `…`,
+because it asks first. On the `BUNDLES` tab, `enter` in the bundle card opens
+the same menu for the package at the card's cursor, without Show the info.

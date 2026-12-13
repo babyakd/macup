@@ -1,76 +1,111 @@
 ---
 title: Keys
-description: Every key the dashboard takes, and the Alt setting a Mac terminal needs.
+description: Every key the Dashboard takes, and the Alt setting a Mac terminal needs.
 ---
 
 # Keys
 
 Typing filters the table at once: on a plugin's tab, the `ALL` tab or the
 bundle table, any key that types a character, `/` and `?` included, narrows
-the rows to the names that hold what you typed. So every shortcut is `Alt`
-with a key. Only the keys that type nothing stay bare.
+the rows to the names that hold what you typed. So every shortcut there is
+`Alt` with a key. Only the keys that type nothing stay bare.
 
-| Key                 | Action                                                       |
-| ------------------- | ------------------------------------------------------------ |
-| `tab`               | Next tab                                                     |
-| `shift+tab`         | Previous tab                                                 |
-| `alt+1`-`alt+9`     | Open a tab by its place                                      |
-| `alt+b`             | Open the `BUNDLES` tab                                       |
-| `↑↓`                | Move the cursor                                              |
-| `pgup` `pgdn`       | Move the cursor a page                                       |
-| `home`              | Jump to the first row                                        |
-| `end`               | Jump to the last row                                         |
-| `enter`             | Open the actions for the row, or move into the bundle card   |
-| `space`             | Mark the row at the cursor, or unmark it                     |
-| type                | Filter the table by a part of the name                       |
-| `backspace`         | Take the last character off the filter                       |
-| `alt+u`             | Update the marked rows, or the row at the cursor             |
-| `alt+U`             | Update everything on this tab (`ALL` updates every plugin)   |
-| `alt+i`             | Install the marked rows, or the row at the cursor            |
-| `alt+x`             | Back out a bundle                                            |
-| `alt+t`             | Track the marked rows, or untrack them after you confirm     |
-| `alt+s`             | Search a package manager's registry and track what you find  |
-| `alt+a`             | Switch between tracked packages and everything installed     |
-| `alt+e`             | Show the next subtype, or all of them                        |
-| `alt+o`             | Open the run window on the last output                       |
-| `alt+c` `alt+C`     | Switch to the next or the previous colour theme              |
-| `alt+r`             | Check every plugin again                                     |
-| `alt+R`             | Open the Refresh menu: check again, or rescan for new packages |
-| `alt+I`             | Show or hide what the plugin says about the package, or the bundle card |
-| `alt+D`             | Open the Doctor window                                       |
-| `alt+S`             | Open the System window                                       |
-| `alt+A`             | Open the About window                                        |
-| `alt+,`             | Open the Settings window, to disable a plugin or leave it out of `all` |
-| `alt+?`             | Open the Help window, which lists every key                  |
-| `alt+q`             | Close the window on top, or quit, after a question while a verb runs |
-| `esc`               | Go back one step: close the window or menu on top, then clear the filter, then the marks, then quit, after a question while a verb runs |
-| `ctrl+c`            | Quit from anywhere, after a question while a verb runs       |
+A window, a menu, a dialog, a preview and the search take no filter text, so
+their own keys stay bare inside them. `Alt` with one of those keys does the
+same.
 
-A window, the actions menu, a confirm dialog, a bundle's preview and the
-search take no filter text, so their own keys stay bare inside them: `y` and
-`n` answer a dialog, `q` quits from a menu, a dialog or a preview, after a
-question while a verb runs, `r` runs the doctor again, `y` copies a finished update,
-`r` and `n` check again or rescan in the Refresh menu, `←→` change a
-plugin's setting in Settings, and `j`, `k`, `g` and `G` move through a
-window's lines. `Alt` with one of
-these keys does the same.
+## Keys on a tab
 
-The shortcuts bar at the foot of the dashboard shows the keys that act now and
+| Key             | Action                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tab`           | Next tab                                                                                                                                                |
+| `shift+tab`     | Previous tab                                                                                                                                            |
+| `alt+1`-`alt+9` | Open a tab by its place                                                                                                                                 |
+| `alt+b`         | Open the `BUNDLES` tab                                                                                                                                  |
+| `↑↓`            | Move the cursor                                                                                                                                         |
+| `pgup` `pgdn`   | Move the cursor a page                                                                                                                                  |
+| `home`          | Jump to the first row                                                                                                                                   |
+| `end`           | Jump to the last row                                                                                                                                    |
+| `enter`         | Open the Actions menu for the marked rows or the row at the cursor. On `BUNDLES`, open the bundle in its card, then the Actions menu for a package in it |
+| `space`         | Mark the row at the cursor, or unmark it, and move to the next row                                                                                     |
+| type            | Filter the table by a part of the name                                                                                                                  |
+| `backspace`     | Take the last character off the filter                                                                                                                  |
+| `alt+u`         | Update the marked rows, or the row at the cursor. On `BUNDLES`, update the bundle                                                                      |
+| `alt+U`         | Update all: every tracked package on this tab that has an update. On `ALL`, `macup all update`. It asks first. Not on `BUNDLES`                        |
+| `alt+i`         | Install the marked rows, or the row at the cursor, where they are tracked and not installed. On `BUNDLES`, show the bundle's install preview          |
+| `alt+x`         | On `BUNDLES`, show the bundle's back-out preview                                                                                                        |
+| `alt+t`         | Track the marked rows, or untrack them after you confirm                                                                                                |
+| `alt+s`         | Search a package manager's registry and track what you find                                                                                             |
+| `alt+a`         | Switch between tracked packages and everything installed                                                                                                |
+| `alt+e`         | Show the next subtype, or all of them                                                                                                                   |
+| `alt+o`         | Open the run window on the last output                                                                                                                  |
+| `alt+c` `alt+C` | Switch to the next or the previous colour theme, and save it                                                                                            |
+| `alt+r`         | Check every plugin again. On `BUNDLES`, read the bundles again too                                                                                     |
+| `alt+R`         | Open the Refresh menu: check again, or rescan for new packages                                                                                          |
+| `alt+I`         | Show or hide what the plugin says about the package, or the bundle card                                                                                 |
+| `alt+M`         | Update macup itself, when a newer version is out. It asks first                                                                                         |
+| `alt+D`         | Open the Doctor window                                                                                                                                  |
+| `alt+S`         | Open the System window                                                                                                                                  |
+| `alt+A`         | Open the About window                                                                                                                                   |
+| `alt+,`         | Open Settings: turn plugins on or off, and set the theme, the pill style and notifications                                                              |
+| `alt+?`         | Open the Help window, which lists every key                                                                                                             |
+| `alt+q`         | Quit                                                                                                                                                    |
+| `esc`           | Go back one step: leave the bundle card, then clear the filter, then the marks, then quit                                                               |
+| `ctrl+c`        | Quit from anywhere                                                                                                                                      |
+
+While a verb runs, each key that quits asks first, in a Quit dialog with Cancel
+in focus.
+
+## Keys inside windows, menus and dialogs
+
+| Key                             | Where                                    | Action                                                             |
+| ------------------------------- | ---------------------------------------- | ------------------------------------------------------------------ |
+| `esc`                           | Any window, menu, dialog or preview      | Close it, or cancel                                                |
+| `q`                             | A window                                 | Close it                                                           |
+| `q`                             | A menu, a dialog or a preview            | Quit macup                                                         |
+| `↑↓` `j` `k`                    | A menu                                   | Move the highlight                                                 |
+| `enter`                         | A menu                                   | Run the highlighted entry                                          |
+| `u` `i` `r` `t` `x` `I` `d`     | The Actions menu                         | Update, Install, Reinstall, Track, Untrack, Show the info, Uninstall |
+| `r` `n`                         | The Refresh menu                         | Check for updates, Rescan for new packages                         |
+| `y`                             | A dialog                                 | Yes: update, uninstall, update macup or quit                       |
+| `n`                             | A dialog                                 | Cancel                                                             |
+| `enter`                         | A dialog                                 | Press the button in focus                                          |
+| `←→` `↑↓` `tab`                 | A dialog                                 | Move the focus between the buttons                                 |
+| `y`                             | The untrack question on the activity line | Untrack. Any other key cancels, and `q` quits                     |
+| `enter`                         | A bundle's install preview               | Install the bundle                                                 |
+| `y`                             | A bundle's back-out preview              | Back out the bundle                                                |
+| `↑↓` `j` `k` `pgup` `pgdn` `home` `end` `g` `G` | A bundle's preview       | Scroll                                                             |
+| `↑↓` `j` `k`                    | Settings                                 | Move between the rows                                              |
+| `←→`                            | Settings                                 | Change the value at the cursor                                     |
+| `r`                             | Doctor                                   | Run the checks again                                               |
+| `?`                             | Help                                     | Close Help                                                         |
+| `s`                             | About                                    | Open macup's GitHub page, to star it                               |
+| `I`                             | The Info window                          | Close it                                                           |
+| `y`                             | The run window, once the run ends        | Copy the run as plain text                                         |
+| `G`                             | The run window                           | Jump to the end, and follow new output                             |
+| `↑↓` `j` `k` `pgup` `pgdn` `space` `home` `end` `g` `G` | Doctor, Help and the run window | Move through the lines                         |
+| `↑↓` `space` `enter`            | The search                               | Move, mark a result, and choose, search or track                   |
+| `alt+I`                         | The search results                       | Show what the plugin says about the highlighted result             |
+| `↑↓` `space` `enter`            | The rescan window                        | Move, accept or reject a list, and track the accepted lists        |
+
+## The shortcuts bar
+
+The shortcuts bar at the foot of the Dashboard shows the keys that act now and
 fit the terminal's width. It shows while you hold `Alt`, drawn over the
 bottom row, or in a row of its own while Shortcuts in the top bar is on.
 Shortcuts turns off by itself only once the terminal reports the kitty
-keyboard protocol, where a held `Alt` shows the bar. As
-the terminal narrows, keys leave it in a fixed order, and `alt+? Help` and
-`alt+q Quit` always stay at its right end. A click on a key presses it. On the `BUNDLES` tab, `enter Open` stays at 80 columns,
-and so does `enter Actions` in the bundle card. Each key is
-drawn as a key cap on a slight background. The `mono` theme draws it in bold
-between brackets instead.
+keyboard protocol, where a held `Alt` shows the bar. As the terminal narrows,
+keys leave it in a fixed order, and `alt+? Help` and `alt+q Quit` always stay
+at its right end. A click on a key presses it. Each key is drawn as a key cap
+on a slight background. The `mono` theme draws it in bold between brackets
+instead.
 
 Hold `Alt` to see every key at once: the shortcuts bar shows, and each tab,
 button and menu entry shows the key that presses it with `Alt`, such as `1` on
-the `ALL` tab, `u` on Update and `a` on the Tracked and All installed control. Showing the keys needs a terminal that speaks the kitty keyboard
-protocol, such as kitty, Ghostty or WezTerm. Other terminals show nothing while
-`Alt` is held, though `Alt` with a key still works.
+the `ALL` tab, `u` on Update and `a` on the Tracked and All installed control.
+Showing the keys needs a terminal that speaks the kitty keyboard protocol, such
+as kitty, Ghostty or WezTerm. Other terminals show nothing while `Alt` is held,
+though `Alt` with a key still works.
 
 ## Alt on a Mac terminal
 

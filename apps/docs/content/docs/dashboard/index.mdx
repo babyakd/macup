@@ -1,83 +1,135 @@
 ---
-title: The dashboard
+title: The Dashboard
 description: The full-screen view macup opens when you run it with no arguments in a terminal.
 ---
 
-# The dashboard
+# The Dashboard
 
-Run `macup` with no arguments in a terminal and it opens the dashboard: every
+Run `macup` with no arguments in a terminal and it opens the Dashboard: every
 package you track, across every plugin, with the verbs one key away. Typing
 filters the table at once, so every shortcut is `Alt` with a key, such as
-`alt+u` to update. See [Keys](/docs/dashboard/keys) for the one setting Terminal.app and
-iTerm2 need.
+`alt+u` to update. See [Keys](/docs/dashboard/keys) for the one setting
+Terminal.app and iTerm2 need.
 
-![The dashboard on the Homebrew tab: the breadcrumb top bar, the folder tabs, the tracked formulas in the package card, and the Actions row at the foot](/dashboard/overview.png)
+![The Dashboard on the Homebrew tab: the breadcrumb top bar, the folder tabs, the tracked formulas in the package card, and the Actions row at the foot](/dashboard/overview.png)
 
 ```bash
-# Open the dashboard
+# Open the Dashboard
 macup
 ```
 
-With no applist yet, the dashboard opens with the first-run wizard on top. See
+With no applist yet, the Dashboard opens with the first-run wizard on top. See
 [First run](/docs/getting-started/first-run).
 
-The dashboard runs inside the compiled `macup` binary, which every install
+The Dashboard runs inside the compiled `macup` binary, which every install
 channel ships. A command that names a verb, such as `macup brew update`, never
 opens it.
 
-The dashboard only shows plugins that are available on this machine: they are
-built in, their `supportedOS` includes your platform, and their required
-binaries are on `PATH` (see [How macup works](/docs/concepts/how-it-works)).
-Check availability with:
+The Dashboard shows only the plugins that are available on this machine and
+that you have not disabled. A plugin is available when it is built in, its
+`supportedOS` includes your platform, and its required binaries are on `PATH`
+(see [How macup works](/docs/concepts/how-it-works)). You disable a plugin in
+[Settings](/docs/dashboard/settings) or with `macup plugins disable`. Check
+availability with:
 
 ```bash
 # List every built-in plugin and whether it's available here
 macup plugins
 ```
 
+## What the Dashboard changes
+
+The Dashboard changes your Mac only when a verb runs. It changes the applist
+only when you track or untrack a package, install, update or back out a
+bundle, change a setting, pick a theme, or finish the first-run wizard. Some
+verbs ask first, and others run at once.
+
+These ask first:
+
+- An update of two or more marked packages, and Update all. A dialog lists the
+  packages.
+- Uninstall. Its dialog opens with Cancel in focus.
+- Untrack. The activity line asks, and only `y` confirms.
+- A bundle's install and its back-out. A preview shows what happens to each
+  package. `enter` runs an install, and only `y` runs a back-out.
+- macup's own update. A dialog names the two versions.
+- A quit while a verb runs.
+
+These run at once, with no question:
+
+- An update of one package.
+- Install, Track and Reinstall.
+- A bundle's update, `alt+u` on the `BUNDLES` tab. It also adopts a bundle
+  that the applist does not list yet.
+- A double click on a package row. It runs Update on an outdated package,
+  Install on a package that is not installed, or Track on a package the
+  applist does not track.
+- `enter` on search results or in the rescan window, which tracks the packages.
+- A change in [Settings](/docs/dashboard/settings). It writes the applist at
+  once.
+- `alt+c` and `alt+C`. They save the new theme in the applist at once.
+
+These rules hold for every verb:
+
+- Track and untrack edit only the applist. Tracking never installs a package,
+  and untracking never uninstalls one.
+- Uninstall removes a package from the Mac and leaves the applist as it is.
+- Back out removes only the packages that macup installed for the bundle and
+  that nothing else in the applist claims. It keeps every package that was on
+  the Mac before.
+- A pin and a skip hold for every update. A pinned package updates no higher
+  than its pin, and a skipped package does not update.
+- macup backs up the applist before each change to it.
+
+See [Safety model](/docs/concepts/safety-model) for what each guard protects.
+
 ## In this section
 
 - [The layout](/docs/dashboard/layout): the top bar, the folder tabs, the
-  package card and its Display row, the Actions row, the shortcuts bar, and
+  package card and its Display card, the Actions row, the shortcuts bar, and
   what an empty view says.
-- [Packages](/docs/dashboard/packages): the Actions menu, updates, tracking
-  what you already have, the filter and the search.
+- [Packages](/docs/dashboard/packages): update, install, track, search,
+  rescan, pin, uninstall and filter, and the Actions menu.
 - [Bundles](/docs/dashboard/bundles): the `BUNDLES` tab.
-- [Windows](/docs/dashboard/windows): Doctor, System, Help, About and the run
-  window.
+- [Windows](/docs/dashboard/windows): Doctor, System, Help, About, the run
+  window, and the other windows, menus and dialogs.
+- [Settings](/docs/dashboard/settings): turn plugins on or off, and set the
+  theme, the pill style and notifications.
 - [Keys](/docs/dashboard/keys): every key, and the `Alt` setting a Mac
   terminal needs.
-- [Colour themes](/docs/dashboard/themes): the themes and how to change one.
+- [Colour themes and pills](/docs/dashboard/themes): the themes, the pill
+  style and how to change them.
 
 ## Without a terminal
 
 If stdin or stdout is not a terminal (piped, redirected, or in CI), the
-dashboard does not open. macup prints a one-line hint and exits 0:
+Dashboard does not open. macup prints a one-line hint and exits 0:
 
 ```text
 macup — N plugin(s). Run with --help or a command.
 ```
 
 In scripts, call a command directly instead. `macup setup`, which opens the
-[first-run wizard](/docs/getting-started/first-run) over the dashboard, exits 1
+[first-run wizard](/docs/getting-started/first-run) over the Dashboard, exits 1
 with an error instead, because it names something only a terminal can show.
 
 ## Updates that need root
 
-When a verb needs administrator rights, the dashboard steps aside, `sudo` asks
-for your password on the normal screen, and the dashboard comes back. macup
+When a verb needs administrator rights, the Dashboard steps aside, `sudo` asks
+for your password on the normal screen, and the Dashboard comes back. macup
 never reads the password.
 
 ## When you quit
 
 `alt+q`, `ctrl+c`, `esc` with nothing left to close or clear, and the `✕` at
 the right end of the top bar quit. While a verb runs, each asks first, in a
-Quit dialog with Cancel in focus. When you quit, the dashboard
-prints a report of what the session changed to
-your scrollback, in the same form as the command line's report. A session that
-changed nothing prints nothing.
+Quit dialog with Cancel in focus. When you quit, the Dashboard prints a report
+of what the session changed to your scrollback, in the same form as the
+command line's report. It lists each change you made in Settings to a plugin,
+the pill style or `notify`. A session
+that changed nothing prints nothing.
 
-To see the same picture without opening the dashboard, use the command line:
+To see the same picture without opening the Dashboard, use the command line:
 
 ```bash
 macup outdated        # outdated packages across every plugin

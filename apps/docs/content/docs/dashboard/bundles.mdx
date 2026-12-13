@@ -1,6 +1,6 @@
 ---
 title: Bundles
-description: See, install, update and back out bundles on the BUNDLES tab of the dashboard.
+description: See, install, update and back out bundles on the BUNDLES tab of the Dashboard.
 ---
 
 # Bundles
@@ -8,23 +8,62 @@ description: See, install, update and back out bundles on the BUNDLES tab of the
 ![The BUNDLES tab with the three starter bundles, their package counts and their status, beside the bundle card for the bundle at the cursor](/dashboard/bundles.png)
 
 Open the `BUNDLES` tab with `+ BUNDLES` at the right end of the folder tabs,
-or `alt+b`. It lists every bundle macup can see: where it is defined, how many
-of its packages are installed or outdated, and its status, which says whether
-the applist adopts it. The bundle card beside the list shows the bundle at the cursor: its
-status, source and packages, where it is defined, why it is in its state, and
-a tick on each package the applist tracks. Press Enter to move the cursor into
-the card's packages, Enter again to open the actions menu for the package at
-it, and `esc` to go back. The card's `✕` or `alt+I` closes it, and `alt+I` or
-the `INFO` tab docks it again. Where the terminal is too narrow for the card,
-or you closed it, Enter opens it as a floating window.
+or `alt+b`. It lists every bundle macup can see: its name, where it comes
+from, how many of its packages are installed, and its status.
 
-On the bundle table or in the bundle card, `alt+i` or the Install bundle
-button installs the bundle, `alt+u` updates it, and `alt+x` or the Back out
-button backs it out. Back out is faint for a bundle the applist does not
-adopt. Install and back-out show a preview
-first: what each package would get, where the bundle is defined, and what the
-run does to the applist. Enter runs an install. A back-out takes `y`, because
-a bare Enter never removes software. `esc` drops either with nothing run.
-The run's output streams into the [run window](/docs/dashboard/windows).
+A bundle is adopted when the applist lists it under `bundles:`. Install bundle
+adopts a bundle, and Back out drops it. The Status column says one of these:
+
+- `Not adopted`: the applist does not list the bundle.
+- `Fully realized`: the bundle is adopted, and every one of its packages is
+  installed.
+- `5/6 installed`: the bundle is adopted, and that many of its packages are
+  installed.
+- `Moved +1 −1`: the bundle is adopted, and its definition gained or lost
+  packages since its last install or update. The counts say how many.
+- `Shadowed`: another definition with the same name is nearer, so the bare
+  name reaches that one instead. See
+  [Bundles in applist.yaml](/docs/guides/bundles#bundles-in-applistyaml).
+- `Checking`: a plugin has not answered yet.
+- `Does not resolve`: macup cannot read the bundle's definition. The bundle
+  card says why.
+
+## The bundle card
+
+The bundle card beside the list shows the bundle at the cursor: its status,
+source and packages, where it is defined, why it is in its state, and a tick
+on each package the applist tracks. Press `enter` to move the cursor into the
+card's packages, `enter` again to open the Actions menu for the package at it,
+and `esc` to go back. The card's `✕` or `alt+I` closes it, and `alt+I` or the
+`INFO` tab docks it again. Where the terminal is too narrow for the card, or
+you closed it, `enter` opens it as a floating window.
+
+## Install, update and back out
+
+Each verb acts on the bundle open in the card, or else on the bundle at the
+cursor. The run's output streams into the
+[run window](/docs/dashboard/windows#the-run-window).
+
+`alt+i`, or the Install bundle button, shows a preview first: what each
+package would get, where the bundle is defined, and what the run does to the
+applist, such as `Tracks team under bundles: in the applist.` `enter` installs
+the bundle's missing packages, and adopts the bundle where the preview says
+so.
+
+`alt+u` updates the bundle at once, with no preview: it installs the bundle's
+missing packages and updates its outdated ones. Pins and skips hold, and it
+removes nothing. Like an install, it adopts a bundle that the applist does not
+list yet. The Actions row has no button for it.
+
+`alt+x`, or the Back out button, shows a preview first. Back out removes the
+packages that macup installed for the bundle and that nothing else in the
+applist claims. It keeps every package that was on the Mac before, and every
+package the applist or another adopted bundle still claims. It also takes the
+bundle out of `bundles:` in the applist. The preview lists each package as
+planned or kept, with the reason under each kept one, such as
+`not installed by macup`. A back-out takes `y`, because a bare `enter` never
+removes software. Back out is faint for a bundle the applist does not adopt.
+
+`esc` drops either preview with nothing run.
 
 See [Bundles](/docs/guides/bundles) for what a bundle is and how to write one.
