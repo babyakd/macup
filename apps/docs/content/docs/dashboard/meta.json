@@ -1,11 +1,12 @@
 {
-  "title": "The dashboard",
+  "title": "The Dashboard",
   "pages": [
     "index",
     "layout",
     "packages",
     "bundles",
     "windows",
+    "settings",
     "keys",
     "themes"
   ]

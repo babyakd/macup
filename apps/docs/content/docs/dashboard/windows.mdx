@@ -1,67 +1,98 @@
 ---
 title: Windows
-description: Doctor, System, Settings, Help, About and the run window, the floating windows of the dashboard.
+description: Doctor, System, Help, About, the run window, and the other floating windows, menus and dialogs of the Dashboard.
 ---
 
 # Windows
 
-Doctor, System, Settings, Help, About and the run window open in floating windows: cards
-centred over the dashboard, with a shadow and the dashboard dimmed behind
-them. `esc`, `q`, the `✕` in a window's top edge or a click outside a window
-closes it, and only the top window takes keys. A window takes no filter text,
-so its keys need no `Alt`. The shortcuts bar shows the open window's keys
-while you hold `Alt` or while Shortcuts is on.
+A floating window is a card centred over the Dashboard, with a shadow and the
+Dashboard dimmed behind it. `esc`, `q`, the `✕` in a window's top edge or a
+click outside a window closes it, and only the top window takes keys. A window
+takes no filter text, so its keys need no `Alt`. The shortcuts bar shows the
+open window's keys while you hold `Alt` or while Shortcuts is on.
 
-![The Help window open over the dashboard, which is dimmed behind it](/dashboard/help.png)
+![The Help window open over the Dashboard, which is dimmed behind it](/dashboard/help.png)
 
-- Doctor (`alt+D`) runs the same checks as `macup doctor`. A summary line
-  comes first, then each section of the report under a heading that counts its
-  checks, with a fix under each finding that has one. `r` runs the checks
-  again.
-- System (`alt+S`) lists the machine's facts: macOS, the model and chip,
-  memory, free disk, the shell, the macup version, and the version of each
-  plugin.
-- Settings (`alt+,`) lists every plugin macOS supports, each with one of
-  three settings: Enabled, Not in all, or Disabled. `↑↓` move between the
-  rows, and `←→` change the setting at the cursor. Each change writes the
-  applist at once, as `macup plugins disable` and `enable` do. Not in all
-  lists the plugin under `skip.all`, so `macup all` and Update all on the
-  `ALL` tab leave it out, and its tab stays. Disabled lists it under
-  `plugins.disabled`: its tab goes, and nothing checks it. A plugin whose
-  command is not on `PATH` says `not available` beside its setting, and you
-  can still change it. Under the plugins, the Appearance section holds the
-  theme (`ui.theme`) and the pill style (`ui.pills`: `auto`, `round` or
-  `square`), and the Notifications section holds `notify`, on or off. Each row
-  shows the value in the applist, or the default when the key is absent, and
-  says which. A new theme or pill style shows at once. The theme row changes
-  the theme as `alt+c` does, so the two always agree. Where `--theme` or
-  `MACUP_PILLS` sets the value for this run, the row says so. A change still
-  writes the applist, and the window says it takes effect once the flag or
-  the variable is gone. While a verb runs, the settings cannot change, and the
-  window says so. A write that fails shows its error in the window, and the
-  setting stays as it was. `q` closes Settings, as `esc` does.
-- Help (`alt+?`) starts with a few paragraphs about macup and how the keys
-  work, then lists every key, grouped as the key map groups them.
-- About (`alt+A`) shows macup's version, its author, its homepage and its
-  licence.
-- The run window opens when a verb starts: an update, an install, a track or
-  untrack, an uninstall or a bundle's install or back-out. Its title says what
-  runs, such as `Updating` or `Updating 3 packages`, and then what ended,
-  such as `Update finished`. An update of two or more packages lists them at
-  the top of the window, each with how it stands: waiting, running, or its
-  result. Each step has a heading with its place in the run, the package, the
-  version change and the plugin, then the plugin's output, then the result.
-  While the run goes, the status row shows the step's place, a progress bar
-  and the step. A summary closes the run. The window follows new output until
-  you scroll back, and `G` follows it again. When the run ends, `y` or the
-  Copy to clipboard button in the bottom edge copies the run as plain text.
+These open as floating windows:
+
+- [Doctor](#doctor), [System](#system), [Help](#help), [About](#about) and
+  [Settings](/docs/dashboard/settings), from their keys or their buttons in the
+  top bar.
+- [The run window](#the-run-window), when a verb starts, or on `alt+o`.
+- The loading card, while the first checks run. See
+  [While the checks run](/docs/dashboard/layout#while-the-checks-run).
+- The Info window, where the terminal is too narrow to dock the Info card.
+  `I` closes it, as `esc` does. See
+  [The Info card](/docs/dashboard/layout#the-info-card).
+- The bundle card, where the terminal is too narrow to dock it. See
+  [The bundle card](/docs/dashboard/bundles#the-bundle-card).
+- The rescan window. See
+  [Rescan for new packages](/docs/dashboard/packages#rescan-for-new-packages).
+
+Two menus and five dialogs float the same way:
+
+- The [Actions menu](/docs/dashboard/packages#the-actions-menu) and the
+  Refresh menu.
+- The Update dialog, for two or more packages, and the Update all dialog. See
+  [Packages](/docs/dashboard/packages).
+- The Uninstall dialog. See
+  [Uninstall and reinstall](/docs/dashboard/packages#uninstall-and-reinstall).
+- The Update macup dialog. See
+  [Update macup](/docs/dashboard/layout#update-macup).
+- The Quit dialog, while a verb runs. See
+  [When you quit](/docs/dashboard#when-you-quit).
+
+In a dialog, `y` answers yes, `n` or `esc` cancels, `enter` presses the button
+in focus, and `←→`, `↑↓` or `tab` move the focus. [Keys](/docs/dashboard/keys)
+lists every key inside a window, a menu or a dialog.
+
+## Doctor
+
+Doctor (`alt+D`) runs the same checks as `macup doctor`. A summary line comes
+first, then each section of the report under a heading that counts its checks,
+with a fix under each finding that has one. `r` runs the checks again.
+
+## System
+
+System (`alt+S`) lists the machine's facts: macOS, the model and chip, memory,
+free disk, the shell, the macup version, and the version of each plugin.
+
+## Help
+
+Help (`alt+?`) starts with a few paragraphs about macup and how the keys work,
+then lists every key, grouped as the key map groups them. `?` closes it, as
+`esc` does.
+
+## About
+
+About (`alt+A`) shows macup's version, its author, its homepage and its
+licence. Star on GitHub, or `s`, opens macup's GitHub page in your browser.
+
+## The run window
+
+The run window opens when any verb starts: an update, an install, a reinstall,
+a track or untrack, an uninstall, a bundle's install, update or back-out, the
+rescan's track, or macup's own update. Its title says what runs, such as
+`Updating` or `Updating 3 packages`, and then what ended, such as
+`Update finished`. An update of two or more packages lists them at the top of
+the window, each with how it stands: waiting, running, or its result. Each
+step has a heading with its place in the run, the package, the version change
+and the plugin, then the plugin's output, then the result. While the run goes,
+the status row shows the step's place, a progress bar and the step. A summary
+closes the run. The window follows new output until you scroll back, and `G`
+follows it again. When the run ends, `y` or the Copy to clipboard button in
+the bottom edge copies the run as plain text.
 
 Closing the run window leaves its verb running. The verb's button in the
 Actions row then reads `Update…` and fills as a progress bar, and a click on
-it, or `alt+o`, opens the window again. Once the verb ends, `alt+o` opens the window on its output.
+it, or `alt+o`, opens the window again. Once the verb ends, `alt+o` opens the
+window on its output.
+
+![The run window after two formulas were updated, with a heading for each step, a summary and the Copy to clipboard button](/dashboard/update.png)
+
+## Paging
 
 Doctor, Help and the run window page their lines. The bottom edge says which
 lines show, such as `Lines 35 → 47 / 47`. The arrow keys, `j` and `k`, `pgup`
-and `pgdn`, `space`, `g`, `G` and the mouse wheel move through them.
-
-![The run window after two formulas were updated, with a heading for each step, a summary and the Copy to clipboard button](/dashboard/update.png)
+and `pgdn`, `space`, `home` and `end`, `g` and `G`, and the mouse wheel move
+through them.

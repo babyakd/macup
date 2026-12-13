@@ -1,0 +1,75 @@
+---
+title: Settings
+description: Turn plugins on or off, and set the theme, the pill style and notifications, in the Settings window of the Dashboard.
+---
+
+# Settings
+
+Press `alt+,`, or click Settings in the top bar, to open the Settings window.
+A click on the `+ 2 disabled` note beside the tabs opens it too. The window
+has three sections: Plugins, Appearance and Notifications. `↑↓` move between
+the rows, and `←→` change the value at the cursor. `esc` or `q` closes the
+window.
+
+Every setting is a value in the applist. A change writes the applist at once,
+with no question and no Save button, and macup backs up the file first. An
+edit of the applist by hand, or the command line, makes the same change.
+
+While a verb runs, the settings cannot change, and the window says so. A write
+that fails shows its error in the window, and the setting stays as it was.
+
+## Plugins
+
+The Plugins section lists every plugin that macOS supports, each with one of
+three settings:
+
+| Setting    | In the applist     | What it does                                                                                                      |
+| ---------- | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Enabled    | nothing            | The plugin works on every surface. Every plugin starts enabled.                                                   |
+| Not in all | `skip.all`         | `macup all` and Update all on the `ALL` tab leave the plugin out. Its tab stays, and `macup <plugin>` still runs. |
+| Disabled   | `plugins.disabled` | The plugin is off on every surface. Its tab goes, nothing checks it, and `macup all` and bundles leave it out.    |
+
+A disabled plugin's tracked packages stay in the applist, and nothing is
+uninstalled: not its packages, and not the program it runs. A command that
+names a disabled plugin, such as `macup pip list`, refuses to run and names
+the command that turns the plugin back on. Set the plugin to Enabled to bring back its tab and its
+packages. `macup plugins disable <id>` and `macup plugins enable <id>` make the
+same change from the command line.
+
+While any plugin is disabled, a note such as `+ 2 disabled` sits beside the
+tabs. When you disable the plugin whose tab is open, the Dashboard opens the
+`ALL` tab. A plugin whose command is not on `PATH` says `not available` beside
+its setting, and you can still change it.
+
+## Appearance
+
+The Appearance section holds the theme (`ui.theme`) and the pill style
+(`ui.pills`: `auto`, `round` or `square`). A new theme or pill style shows at
+once. The Theme row steps through the same themes as `alt+c` and saves the
+same way, so the two always agree. See
+[Colour themes and pills](/docs/dashboard/themes) for each theme and each pill
+style.
+
+## Notifications
+
+The Notifications section holds `notify`, On or Off. While it is on, macup
+sends one macOS notification when an install, update or outdated run on the
+command line ends, as `--notify` does for one run. The Dashboard itself sends
+no notification.
+
+## What each row shows
+
+Each row of Appearance and Notifications shows the value in the applist, or
+the default when the key is absent, and says which: `in the applist` or
+`default`.
+
+Two values can come from somewhere else, and that source outranks the applist
+for the run:
+
+- `--theme <name>` sets the theme for the run, such as `macup --theme dracula`.
+- `MACUP_PILLS=round` or `MACUP_PILLS=square` in the environment sets the pill
+  style.
+
+The row then says so under it, such as `--theme sets Dracula for this run`. A
+change on that row still writes the applist, and the window says the change
+takes effect once the flag or the variable is gone.
