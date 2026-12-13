@@ -277,6 +277,11 @@ function uninstallArgs(ref: PackageRef, zap: boolean): readonly [string, readonl
   ];
 }
 
+// Homebrew 7 runs `brew autoremove` by itself after every `brew uninstall`,
+// which removes formulae no confirmation listed. This switches it off, on the
+// uninstall alone, so macup removes only what it asked about (ADR 0039, #729).
+const UNINSTALL_ENV: Readonly<Record<string, string>> = { HOMEBREW_NO_AUTOREMOVE: '1' };
+
 // Homebrew refuses to remove a formula another installed formula depends on,
 // and says so in these words. That refusal is its own refcount over a graph
 // macup cannot see, so the back-out respects it (ADR 0039, ADR 0082).
@@ -358,13 +363,10 @@ const brew: Plugin = {
     refs: readonly PackageRef[],
     opts: UninstallOptions,
   ): Promise<void> {
-    await mutateRefs(
-      ctx,
-      refs,
-      opts,
-      (ref) => uninstallArgs(ref, opts.zap === true),
-      (r) => REFUSAL_RE.test(`${r.stderr}\n${r.stdout}`),
-    );
+    await mutateRefs(ctx, refs, opts, (ref) => uninstallArgs(ref, opts.zap === true), {
+      env: UNINSTALL_ENV,
+      refused: (r) => REFUSAL_RE.test(`${r.stderr}\n${r.stdout}`),
+    });
   },
 
   /**

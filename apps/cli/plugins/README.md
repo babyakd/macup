@@ -184,8 +184,10 @@ A plugin the bundle back-out can remove from implements the optional
 `macup <plugin> uninstall` (ADR 0039). Build it on `mutateRefs`, so
 `--dry-run` prints the command and every ref is attempted. Pass no flag that
 widens what the plugin removes, such as `--force`. When the plugin refuses a
-removal by its own rule, pass `mutateRefs` a predicate that recognises the
-refusal, and the failure carries `refused: true` (ADR 0082). `opts.zap` is the
+removal by its own rule, pass `mutateRefs` a `refused` predicate that
+recognises the refusal, and the failure carries `refused: true` (ADR 0082). An
+environment the removal needs goes in the same options as `env`, as brew's
+`HOMEBREW_NO_AUTOREMOVE=1` does. `opts.zap` is the
 opt-in for brew's `--zap` on a cask, and every other plugin ignores it. A
 plugin whose removal needs root names `uninstall` in `elevates`, as appstore
 does. Presence is the signal, as with `search`.

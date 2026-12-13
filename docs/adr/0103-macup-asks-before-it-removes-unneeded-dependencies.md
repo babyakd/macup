@@ -59,3 +59,11 @@ kept, even when the backend reports it as unneeded.
 - The presence-signalled set grows by one: `autoremove`. CONTEXT.md's Capability entry lists it.
 - A removal can now ask twice. Scripts that pass `--yes` see no change in behaviour.
 - Until pip implements the operation, a pip uninstall still leaves its dependencies in place.
+
+## Amendment: the variable ships first (2026-12-13, #729)
+
+The owner split the variable from the step, so `HOMEBREW_NO_AUTOREMOVE=1` ships before the first
+release (#319) and the step follows in #726. Until the step ships, a brew uninstall leaves its
+unneeded formulae in place. That breaks no rule: ADR 0039 needs the confirmation to list every
+package macup removes, and macup removes nothing it did not list. The `--debug` trace prints the
+variables macup sets for a command, so the variable shows on each uninstall line.

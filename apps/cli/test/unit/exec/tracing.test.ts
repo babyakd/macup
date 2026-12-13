@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FixtureExecRunner } from '../../../src/exec/fixtures';
 import { TracingExecRunner } from '../../../src/exec/tracing';
 import type { ExecResult, ExecRunOptions, ExecRunner } from '../../../src/plugins/types';
@@ -157,5 +157,34 @@ describe('TracingExecRunner — redaction', () => {
     expect(r.stdout).toBe('installed\n');
     expect(out[0]).toBe('$ brew install --token *** ripgrep');
     expect(out.join('\n')).not.toContain('SEKRET');
+  });
+});
+
+// #729: brew keeps the dependencies an uninstall frees because macup sets
+// HOMEBREW_NO_AUTOREMOVE, and the trace is where a person can see why.
+describe('TracingExecRunner — environment', () => {
+  it.each<[string, Record<string, string>, string]>([
+    [
+      'shows the env the caller passed before the command',
+      { HOMEBREW_NO_AUTOREMOVE: '1' },
+      '$ HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --formula jq',
+    ],
+    [
+      'masks a credential-shaped variable as the argv is masked',
+      { HOMEBREW_GITHUB_API_TOKEN: 'SEKRET' },
+      '$ HOMEBREW_GITHUB_API_TOKEN=*** brew uninstall --formula jq',
+    ],
+  ])('%s', async (_, env, header) => {
+    const out: string[] = [];
+    const args = ['uninstall', '--formula', 'jq'];
+    const inner = new FixtureExecRunner({
+      fixtures: [{ cmd: 'brew', args, result: { stdout: '', stderr: '', exitCode: 0 } }],
+    });
+    const run = vi.spyOn(inner, 'run');
+    const t = new TracingExecRunner(inner, { print: (l) => out.push(l), color: false });
+    await t.run('brew', args, { env });
+    expect(out[0]).toBe(header);
+    // The inner runner gets the real values, not the masked ones.
+    expect(((run.mock.calls[0] as unknown[])[2] as ExecRunOptions).env).toEqual(env);
   });
 });
