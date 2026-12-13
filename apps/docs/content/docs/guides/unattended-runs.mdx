@@ -109,8 +109,9 @@ never changes the exit code.
 launchd starts an agent with a short PATH that does not include Homebrew or your Node
 installation. So the agent records the PATH of the shell that ran `macup schedule install`,
 and starts `macup` through that PATH. It also records `XDG_CONFIG_HOME`, `XDG_STATE_HOME`,
-`MACUP_APPLIST` and `MACUP_CONFIG` when they are set. The job reads the same applist your
-shell does.
+`MACUP_APPLIST` and `MACUP_CONFIG` when they are set. If you name an applist with
+`--applist` or `MACUP_APPLIST`, the agent records its absolute path. The flag takes
+precedence over the environment variable.
 
 If you change your PATH or point `MACUP_APPLIST` at another file, run
 `macup schedule install` again so the job gets the change.

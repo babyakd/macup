@@ -352,12 +352,14 @@ export function buildScheduleCommand(deps: CliDeps) {
     ...nounCommandDef('schedule'),
     /** @throws see {@link runSchedule}. */
     async run({ args }) {
+      // launchd runs outside the directory where the user selected the applist.
+      const { explicit, applistPath } = deps.resolvePaths();
       const result = await runSchedule(
         {
           exec: deps.exec,
           signal: deps.signal,
           home: deps.home,
-          env: deps.env,
+          env: explicit ? { ...deps.env, MACUP_APPLIST: applistPath } : deps.env,
           uid: process.getuid?.() ?? 0,
         },
         scheduleRequest(args),

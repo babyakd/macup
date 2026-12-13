@@ -18,6 +18,7 @@ import {
 } from '../../../src/commands/schedule';
 import { ErrSchedule, ErrUsage } from '../../../src/errors';
 import { type FixtureEntry, FixtureExecRunner } from '../../../src/exec/fixtures';
+import { runMain } from '../../fixtures/run-main';
 
 const UID = 501;
 const ok = { stdout: '', stderr: '', exitCode: 0 };
@@ -100,6 +101,23 @@ const DAILY =
 const WEEKLY = `\t\t<key>Weekday</key>\n\t\t<integer>1</integer>\n${DAILY}`;
 
 describe('macup schedule install (#88)', () => {
+  it.each([
+    [['--applist', 'work.yaml'], 'work.yaml'],
+    [[], 'other.yaml'],
+  ] as const)('records the absolute applist path selected by %j', async (args, file) => {
+    const { code, stdout } = await runMain(['schedule', 'install', ...args, '--dry-run'], {
+      env: { MACUP_APPLIST: 'other.yaml' },
+      cwd: home,
+      home,
+      fixtures: [],
+      onPath: ['macup'],
+    });
+
+    expect(code).toBe(0);
+    expect(stdout).toContain(`<key>MACUP_APPLIST</key>\n\t\t<string>${join(home, file)}</string>`);
+    expect(existsSync(plistPath)).toBe(false);
+  });
+
   it.each([
     {
       when: 'by default',
